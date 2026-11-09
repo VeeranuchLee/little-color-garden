@@ -251,6 +251,11 @@
             <button class="primary-tool" data-blank-tool="magic" type="button"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 20.2 12.8 11.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16.7 3.3l1 3.3 3.3 1-3.3 1-1 3.3-1-3.3-3.3-1 3.3-1z" fill="currentColor"/><circle cx="20.7" cy="14" r="1.4" fill="currentColor"/><circle cx="12" cy="5.2" r="1.4" fill="currentColor"/></svg></span><b>Magic</b></button>
             <button class="primary-tool" data-blank-tool="eraser" type="button"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 20.6 2.9 16.4a1.9 1.9 0 0 1 0-2.7l9.4-9.4a1.9 1.9 0 0 1 2.7 0l5.3 5.3a1.9 1.9 0 0 1 0 2.7l-8.5 8.3"/><path d="M21.4 20.6H7.1"/><path d="M5.6 11.2l7.3 7.3"/></svg></span><b>Eraser</b></button>
           </div>
+          <!-- The Brush picker (owner, 2026-11-02: "I don't see how to change brush
+               size anywhere"; "many size of brush ... many styles of brush ...
+               like airbrush, paintbrush, pencil"). blank-page.js fills it with
+               five painted style samples and five size dots. -->
+          <div id="blankBrushTray" class="blank-choice-tray blank-brush-tray" aria-label="Choose a brush and its size" hidden></div>
           <div id="blankShapeTray" class="blank-choice-tray" aria-label="Choose a shape" hidden>
             <button class="is-selected" data-shape="circle" type="button" aria-label="Circle">●</button><button data-shape="star" type="button" aria-label="Star">★</button><button data-shape="heart" type="button" aria-label="Heart">♥</button><button data-shape="square" type="button" aria-label="Square">■</button><button data-shape="triangle" type="button" aria-label="Triangle">▲</button>
           </div>
@@ -429,6 +434,7 @@
     </main>
 
     <script src="./tap-zoom-guard.js"></script>
+    <script src="./safe-storage.js"></script>
     <script src="./audio-wake.js"></script>
     <script src="./app.js"></script>
     <script src="./pixel-cards.js"></script>

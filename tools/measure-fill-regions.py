@@ -170,7 +170,7 @@ def main():
         only = sys.argv[sys.argv.index("--sheet") + 1]
     for label, folder, letterbox in (("MOSAIC", MOSAIC_DIR, True), ("PAGE", PAGES_DIR, False)):
         for fn in sorted(os.listdir(folder)):
-            if not fn.endswith(".png"):
+            if not fn.endswith(".webp"):
                 continue
             if only and only not in fn:
                 continue

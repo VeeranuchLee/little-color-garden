@@ -432,9 +432,31 @@
     }
   }
 
+  /* An empty page has nothing to clear. This used to return in silence, so the very
+     first Clear on a new scene did nothing at all (2026-11-01 audit; a tap that does
+     nothing reads as broken). Now it answers the way Blank Page does -- its recorded
+     "The page is already clean." -- with a soft pop, a small no-shake of the button,
+     and one glow on the stamp tray, where a page starts. */
+  let pointTimer = null;
+  function answerEmptyClear() {
+    if (typeof window.speak === "function") window.speak("blank.already-clean");
+    window.tinyPop(420, 0.04);
+    [[clearButton, "nothing-yet"], [tray, "point-here"]].forEach(([node, cls]) => {
+      node.classList.remove(cls);
+      void node.offsetWidth;
+      node.classList.add(cls);
+    });
+    window.clearTimeout(pointTimer);
+    pointTimer = window.setTimeout(() => {
+      clearButton.classList.remove("nothing-yet");
+      tray.classList.remove("point-here");
+    }, 900);
+  }
+
   function clearPage() {
     if (!items.length) {
       disarmClear();
+      answerEmptyClear();
       return;
     }
     if (!clearArmed) {

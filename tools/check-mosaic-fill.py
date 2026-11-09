@@ -104,8 +104,8 @@ W, H = 724, 1086
 POCKET_MAX = 1815   # MUST equal POCKET_MAX in coloring-app/app.js AND in mosaic-calibration.json
 TAPPABLE_RADIUS = 3  # MUST equal TAPPABLE_RADIUS in app.js AND the record; see provenance above
 CLEAR = 0.05        # no region may sit within 5% of POCKET_MAX, above or below
-FAST_SHEET = "happy-rocket.png"  # the photographed overflow case: pockets + edge cells
-FAST_PAGE = "hibiscus.png"       # smallest pages sheet; its r=3 dots sit on the rule's edge
+FAST_SHEET = "happy-rocket.webp"  # the photographed overflow case: pockets + edge cells
+FAST_PAGE = "hibiscus.webp"       # smallest pages sheet; its r=3 dots sit on the rule's edge
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHEETS_DIR = os.path.join(HERE, "..", "assets", "mosaic")
 PAGES_DIR = os.path.join(HERE, "..", "assets", "pages")
@@ -348,12 +348,12 @@ def check_corpus(rec, deep_geometry_for=None):
     names = [e.get("file") for e in entries]
     if len(names) != len(set(names)):
         fail("calibration", "duplicate corpus entry")
-    if sorted(glob.glob(os.path.join(SHEETS_DIR, "*.png"))) != sorted(
+    if sorted(glob.glob(os.path.join(SHEETS_DIR, "*.webp"))) != sorted(
             os.path.join(SHEETS_DIR, n) for n in names):
         fail("calibration", "assets/mosaic contents do not match the calibrated corpus "
              "(%d files on disk, %d in the record) -- new or removed art must be "
              "re-measured and the record refreshed" % (
-                 len(glob.glob(os.path.join(SHEETS_DIR, "*.png"))), len(names)))
+                 len(glob.glob(os.path.join(SHEETS_DIR, "*.webp"))), len(names)))
     live = []
     for e in entries:
         p = os.path.join(SHEETS_DIR, e.get("file", ""))
@@ -543,12 +543,12 @@ def check_pages_corpus(rec):
     names = [e.get("file") for e in entries]
     if len(names) != len(set(names)):
         fail("calibration", "duplicate pages_corpus entry")
-    if sorted(glob.glob(os.path.join(PAGES_DIR, "*.png"))) != sorted(
+    if sorted(glob.glob(os.path.join(PAGES_DIR, "*.webp"))) != sorted(
             os.path.join(PAGES_DIR, n) for n in names):
         fail("calibration", "assets/pages contents do not match the calibrated corpus "
              "(%d files on disk, %d in the record) -- new or removed art must be "
              "re-measured and the record refreshed" % (
-                 len(glob.glob(os.path.join(PAGES_DIR, "*.png"))), len(names)))
+                 len(glob.glob(os.path.join(PAGES_DIR, "*.webp"))), len(names)))
         return []
     live = []
     for e in entries:
@@ -654,8 +654,8 @@ def main():
             if cval != globals()[cname]:
                 fail("calibration", "app.js %s %r != harness %s %d -- the two must "
                      "move together, with a re-measure" % (cname, cval, cname, globals()[cname]))
-        sheets = sorted(glob.glob(os.path.join(SHEETS_DIR, "*.png")))
-        pages = sorted(glob.glob(os.path.join(PAGES_DIR, "*.png")))
+        sheets = sorted(glob.glob(os.path.join(SHEETS_DIR, "*.webp")))
+        pages = sorted(glob.glob(os.path.join(PAGES_DIR, "*.webp")))
         if not sheets:
             fail("calibration", "no sheets under assets/mosaic/")
         if not pages:

@@ -28,7 +28,16 @@
 // 2026-10-25 (no version bump; set at merge): Stamping themes -- five scenes, the
 //      Unicorn and School stamp packs, shared sticker-kit.js (letter/number tiles, sticker packs and the
 //      rotate/mirror helpers), rotate and mirror for stamps and stickers.
-const CACHE_NAME = "little-color-garden-v40";
+// v41 2026-11-01: ./safe-storage.js -- Color by Number's progress save was the app's
+//      one unguarded storage write, so with Safari's "Block All Cookies" on the first
+//      fill tap threw and did nothing. Also Stamping's Clear on an empty page now
+//      answers (a soft tick and a wiggle that points at the stamp tray).
+// v42 2026-11-02: Blank Page brush picker -- five sizes and five styles (marker,
+//      pencil, crayon, paintbrush, airbrush); owner: "I don't see how to change
+//      brush size anywhere".
+// v43 2026-11-04: add Bugs, Cleaning, berry and Beds stickers while retaining
+//      the v42 Blank Page brush picker; distinct builds never share a cache name.
+const CACHE_NAME = "little-color-garden-v43";
 const PAGE_IDS = [
   "solar-system",
   "space-kid",
@@ -235,6 +244,7 @@ const APP_FILES = [
   "./cg-back.css",
   "./cg-update.js",
   "./tap-zoom-guard.js",
+  "./safe-storage.js",
   "./app.js",
   "./pixel-cards.js",
   "./pixel-mode.js",
@@ -272,14 +282,17 @@ const APP_FILES = [
     mermaid: ["tail", "seashell", "pearl-oyster", "seahorse", "coral", "starfish", "treasure-chest", "dolphin", "tropical-fish", "sea-crown", "trident", "hair-comb", "harp", "kelp", "anchor"],
     castle: ["rainbow-castle", "turret", "magic-door", "magic-key", "crystal-ball", "dragon", "unicorn", "potion", "spell-book", "crystal", "wizard-hat", "cauldron", "broom", "shield", "lantern"],
     animals: ["cat", "puppy", "bunny", "panda", "fox", "owl", "hamster", "turtle", "duck", "koala"],
+    bugs: ["grasshopper", "firefly", "stag-beetle", "rhinoceros-beetle", "cricket", "luna-moth", "praying-mantis", "centipede", "pill-bug", "cicada", "lacewing", "stick-insect", "leaf-insect", "mayfly", "weevil"],
     ocean: ["fish", "octopus", "whale", "starfish", "shell", "crab", "seahorse", "dolphin", "jellyfish", "coral"],
     food: ["cupcake", "ice-cream", "donut", "strawberry", "lollipop", "cookie", "cake-slice", "watermelon", "cherries", "candy", "pudding", "macaron", "ice-lolly", "pancake-stack", "fruit-tart"],
-    fruit: ["apple", "banana", "orange", "grapes", "pear", "pineapple", "mango", "peach", "lemon", "kiwi", "blueberries", "coconut", "plum", "papaya", "dragon-fruit"],
+    fruit: ["apple", "banana", "orange", "grapes", "pear", "pineapple", "mango", "peach", "lemon", "kiwi", "blueberries", "coconut", "plum", "papaya", "dragon-fruit", "raspberry", "blackberry", "cranberry", "gooseberry", "mulberry", "boysenberry", "cloudberry", "goji", "currants", "elderberry"],
     veg: ["carrot", "broccoli", "tomato", "corn", "peas-pod", "cucumber", "pumpkin", "mushroom", "potato", "onion", "bell-pepper", "aubergine", "lettuce", "sweet-potato", "radish"],
     meals: ["rice-bowl", "noodle-bowl", "dumplings", "sushi", "fried-egg", "toast", "sandwich", "pizza-slice", "spaghetti", "soup-bowl", "bread-loaf", "croissant", "cheese-wedge", "milk-carton", "rice-ball"],
     dishes: ["steak-vegetables", "fried-rice", "chicken-curry-rice", "pad-thai", "ramen", "burger", "fish-chips", "roast-chicken", "omelette", "fried-chicken", "salad-bowl", "tacos", "lasagne", "mac-cheese", "bibimbap", "tom-yum-soup", "green-curry", "dim-sum-basket", "pho", "roast-dinner-plate"],
     vehicles: ["car", "bus", "train", "plane", "boat", "bicycle", "fire-truck", "tractor", "hot-air-balloon", "scooter"],
     home: ["teapot", "teacup-saucer", "tea-table", "sofa", "armchair", "pink-princess-castle", "cupcake-stand", "lamp", "cushion", "bookshelf"],
+    beds: ["double-bed", "king-canopy", "princess-canopy", "bunk-bed", "loft-bed", "toddler-bed", "car-bed", "castle-bed", "daybed", "four-poster", "floor-futon", "hammock", "sofa-bed", "rocket-bed", "heart-headboard", "trundle-bed", "single-bed", "japanese-futon", "cloud-bed", "sleigh-bed"],
+    cleaning: ["broom", "dustpan", "mop-bucket", "spray-bottle", "sponge", "vacuum-cleaner", "feather-duster", "rubber-gloves", "laundry-basket", "washing-machine", "clothes-pegs", "soap-bottle", "scrub-brush", "cleaning-rag", "trash-bin", "bug-spray"],
     baby: ["baby-food-jar", "baby-bottle", "bib", "nappy", "pink-crib", "pram", "rattle", "dummy", "high-chair", "baby-bath", "baby-blanket", "onesie", "baby-booties", "cot-mobile", "teething-ring", "spoon-bowl", "sippy-cup", "changing-bag", "stacking-rings", "baby-monitor"],
     dinosaurs: ["t-rex", "triceratops", "stegosaurus", "brachiosaurus", "diplodocus", "ankylosaurus", "pteranodon", "parasaurolophus", "spinosaurus", "velociraptor", "egg", "baby-hatching"],
     effects: ["campfire-flames", "candle-flame", "ice-block", "icicles", "snowflakes", "water-splash", "rain-drops", "waves", "bubbles", "smoke-puff", "steam-swirl", "sparkles", "lightning-bolt", "rainbow", "wind-swirl"]
