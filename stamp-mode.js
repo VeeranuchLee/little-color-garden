@@ -753,6 +753,7 @@
   // Calm music while in Stamping (owner request 2026-10-25): it starts on the
   // tap that opens Stamping and fades when the child goes back to the menu.
   window.openStampGallery = () => {
+    ensureReady();
     hideAllScreens();
     galleryScreen.hidden = false;
     if (window.cgStampMusic) window.cgStampMusic.enter();
@@ -764,7 +765,15 @@
   });
   document.querySelector("#stampBack").addEventListener("click", () => window.openStampGallery());
 
-  initialise().catch(() => {
-    gallery.textContent = "Stamp pictures could not load.";
-  });
+  // Loaded on the first visit to Stamping, not when the app opens (2026-12-03). Building
+  // the trays here at start-up fetched every stamp and reused sticker pack -- about 370
+  // pictures -- before a child had chosen anything, on every open of every mode, which
+  // made the app's first screen the slowest in the estate on the iPad.
+  let ready = null;
+  function ensureReady() {
+    if (!ready) ready = initialise().catch(() => {
+      gallery.textContent = "Stamp pictures could not load.";
+    });
+    return ready;
+  }
 })();

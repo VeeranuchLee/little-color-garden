@@ -185,8 +185,9 @@ vm.runInNewContext(mosaicSource, {
   console,
 }, { filename: "mosaic-mode.js" });
 
-const mosaicCards = nodes.mosaicGallery.children;
-if (mosaicCards.length !== 23) problems.push(`Mosaic cold-mount built ${mosaicCards.length} cards, expected 23`);
+// Since 2026-12-03 the gallery is built on the first visit, not at start-up (the app
+// opened with every mode's pictures loading). So: nothing at cold-mount, 23 after the door.
+if (nodes.mosaicGallery.children.length !== 0) problems.push(`Mosaic cold-mount built ${nodes.mosaicGallery.children.length} cards before the door was opened, expected 0`);
 if (typeof mosaicWindow.openMosaicGallery !== "function") problems.push("Mosaic cold-mount did not publish its menu doorway");
 else {
   mosaicWindow.openMosaicGallery();
@@ -195,6 +196,8 @@ else {
   }
   if (!spoken.includes("mosaic.gallery")) problems.push("Mosaic doorway did not announce its gallery");
 }
+const mosaicCards = nodes.mosaicGallery.children;
+if (mosaicCards.length !== 23) problems.push(`Mosaic doorway built ${mosaicCards.length} cards, expected 23`);
 if (mosaicCards[0]) mosaicCards[0].click();
 if (opened.length !== 1 || opened[0].id !== "happy-rocket" || opened[0].kind !== "mosaic") {
   problems.push("Mosaic card did not open happy-rocket through the shared surface as kind=mosaic");

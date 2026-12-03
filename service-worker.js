@@ -37,7 +37,7 @@
 //      brush size anywhere".
 // v43 2026-11-04: add Bugs, Cleaning, berry and Beds stickers while retaining
 //      the v42 Blank Page brush picker; distinct builds never share a cache name.
-const CACHE_NAME = "little-color-garden-v43";
+const CACHE_NAME = "little-color-garden-v44";
 const PAGE_IDS = [
   "solar-system",
   "space-kid",
@@ -232,7 +232,7 @@ const VOICE_FILES = [
 const OPTIONAL_CBN_FILES = [
   "butterfly", "cupcake", "fish", "house", "owl", "rocket", "sailboat", "snail"
 ].flatMap((name) => [
-  `./assets/cbn/cbn-${name}.png`,
+  `./assets/cbn/cbn-${name}.webp`,
   `./assets/cbn/cbn-${name}-finished.webp`
 ]);
 
@@ -303,7 +303,7 @@ const APP_FILES = [
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/apple-touch-icon.png",
-  ...PAGE_IDS.map((id) => `./assets/pages/${id}.png`),
+  ...PAGE_IDS.map((id) => `./assets/pages/${id}.webp`),
   ...PAGE_IDS.map((id) => `./assets/references/${id}.jpg`),
   ...BACKGROUNDS.map((file) => `./assets/backgrounds/${file}`)
 ];

@@ -1297,8 +1297,8 @@ button:disabled {
      the base rule's margin-top would push a short landscape viewport (the
      1024x768 iPad size) into scrolling, so it is zeroed here. */
   .mode-title { margin-top: 0; margin-bottom: 10px; font-size: 32px; }
-  .mode-card { gap: 4px; padding: 8px; }
-  .mode-art { aspect-ratio: 16 / 9; }
+  /* The compact landscape cards live after the base .mode-card/.mode-art rules (search
+     "Landscape's compact cards"): declared here, the later base rules silently won. */
   .mode-tag { display: none; }
 
   .activity-board {
@@ -1454,6 +1454,15 @@ button:disabled {
   font-size: clamp(14px, 2vw, 19px);
   font-weight: 800;
   text-align: center;
+}
+
+/* Landscape's compact cards, placed AFTER the base .mode-card and .mode-art rules: same
+   specificity, so source order decides. Declared in the orientation block further up they
+   never applied, and at 1024x690 the second row of the mode menu (Color by Number,
+   Stamping) ended at y 766 of a 690px screen (nightly crawl, 2026-11-15). */
+@media (orientation: landscape) {
+  .mode-card { gap: 4px; padding: 8px; }
+  .mode-art { aspect-ratio: 16 / 9; }
 }
 
 @media (max-width: 560px) {

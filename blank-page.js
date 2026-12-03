@@ -1426,7 +1426,6 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
 
   buildStampTray();
   if (window.wholeItemTray) { window.wholeItemTray(categoryTray); window.wholeItemTray(stampTray); if (magicTray) window.wholeItemTray(magicTray); if (brushTray) window.wholeItemTray(brushTray); }
-  Object.entries(THEMED_STAMPS).forEach(([theme, names]) => names.forEach((name) => imageForStamp(theme, name)));
 
   toolButtons.forEach((button) => button.addEventListener("click", () => setTool(button.dataset.blankTool)));
   selectAll(shapeTray, "button").forEach((button) => button.addEventListener("click", () => {
@@ -1477,7 +1476,15 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   canvas.addEventListener("pointerdown", begin); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
+  // Every sticker's picture is warmed on the first visit to Blank Page, not at start-up
+  // (2026-12-03): warming all 288 when the app opened made every mode's first screen wait
+  // for Blank Page's art. stickerHeight() already copes with a picture still arriving.
+  let stickersWarmed = false;
   function openBlankPage() {
+    if (!stickersWarmed) {
+      stickersWarmed = true;
+      Object.entries(THEMED_STAMPS).forEach(([theme, names]) => names.forEach((name) => imageForStamp(theme, name)));
+    }
     if (window.stopMenuMusic) window.stopMenuMusic();
     document.querySelector("#galleryScreen").hidden = true; screen.hidden = false;
     let savedImage = null;

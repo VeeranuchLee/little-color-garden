@@ -84,7 +84,11 @@
     gallery.appendChild(fragment);
   }
 
+  // The gallery cards are built on the first visit, not at start-up (2026-12-03), so
+  // opening the app no longer fetches every mosaic sheet first.
+  let built = false;
   function showMosaicGallery() {
+    if (!built) { built = true; buildMosaicGallery(); }
     stopMusic();
     document.querySelector("#modeMenuScreen").hidden = true;
     screen.hidden = false;
@@ -118,5 +122,4 @@
     pop(520, 0.06);
   };
 
-  buildMosaicGallery();
 })();
