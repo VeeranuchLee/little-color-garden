@@ -88,12 +88,21 @@ button:disabled {
   margin: 0 auto 18px;
 }
 
-.mode-menu-header {
-  grid-template-columns: 76px 1fr auto;
+/* QA crawl, 2026-12-04: .cg-back is position:fixed (shared cg-back.css), so it is
+   not a grid item. With no .cg-back-slot in this header the brand mark fell into
+   the 76px first column, overflowed it, and sat on top of the back and "Hear what
+   to do" buttons in portrait. Place each item in its own column explicitly, with
+   equal outer columns so the mark is truly centred. .gallery-header.mode-menu-header
+   outranks the max-width:760px .gallery-header column override. */
+.gallery-header.mode-menu-header {
+  grid-template-columns: minmax(76px, 1fr) auto minmax(76px, 1fr);
   margin-bottom: 0;
 }
+.mode-menu-header .brand-mark { grid-column: 2; }
 
 .mode-menu-actions {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -157,6 +166,8 @@ button:disabled {
   width: 150px;
   height: 104px;
   justify-self: center;
+  /* Decorative (aria-hidden): never let it swallow a tap meant for a button. */
+  pointer-events: none;
 }
 
 .rainbow {

@@ -37,7 +37,9 @@
 //      brush size anywhere".
 // v43 2026-11-04: add Bugs, Cleaning, berry and Beds stickers while retaining
 //      the v42 Blank Page brush picker; distinct builds never share a cache name.
-const CACHE_NAME = "little-color-garden-v44";
+// v45 2026-12-04: menu logo no longer covers the back and "Hear what to do"
+//      buttons in portrait; stamps are grabbed by their visible rectangle.
+const CACHE_NAME = "little-color-garden-v45";
 const PAGE_IDS = [
   "solar-system",
   "space-kid",
