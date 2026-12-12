@@ -39,7 +39,7 @@
 //      the v42 Blank Page brush picker; distinct builds never share a cache name.
 // v45 2026-12-04: menu logo no longer covers the back and "Hear what to do"
 //      buttons in portrait; stamps are grabbed by their visible rectangle.
-const CACHE_NAME = "little-color-garden-v45";
+const CACHE_NAME = "little-color-garden-v46";
 const PAGE_IDS = [
   "solar-system",
   "space-kid",
@@ -106,6 +106,20 @@ const VOICE_FILES = [
   "./assets/audio/voice/page.space-astronaut.m4a",
   "./assets/audio/voice/page.princess-crown.m4a",
   "./assets/audio/voice/page.princess-mermaid.m4a",
+  "./assets/audio/voice/page.mermaid-friend.m4a",
+  "./assets/audio/voice/page.princess-fairy.m4a",
+  "./assets/audio/voice/page.princess-unicorn.m4a",
+  "./assets/audio/voice/page.princess-castle.m4a",
+  "./assets/audio/voice/page.princess-gown.m4a",
+  "./assets/audio/voice/page.space-moon.m4a",
+  "./assets/audio/voice/page.sea-fish.m4a",
+  "./assets/audio/voice/page.sea-octopus.m4a",
+  "./assets/audio/voice/page.animal-kitten.m4a",
+  "./assets/audio/voice/page.animal-puppy.m4a",
+  "./assets/audio/voice/page.animal-bunny.m4a",
+  "./assets/audio/voice/page.animal-butterfly.m4a",
+  "./assets/audio/voice/page.sweet-donut.m4a",
+  "./assets/audio/voice/page.sweet-lollipop.m4a",
   "./assets/audio/voice/page.princess-seashells.m4a",
   "./assets/audio/voice/page.sweet-ice-cream.m4a",
   "./assets/audio/voice/page.sweet-cake.m4a",
@@ -248,6 +262,7 @@ const APP_FILES = [
   "./tap-zoom-guard.js",
   "./safe-storage.js",
   "./app.js",
+  "./colour-field.js",
   "./pixel-cards.js",
   "./pixel-mode.js",
   "./blank-page.js",

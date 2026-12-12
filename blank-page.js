@@ -1438,7 +1438,7 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     color = button.dataset.color; if (tool === "eraser") setTool("brush"); else palette.markSelected(color);
     paintBrushChoices();
     pop(window.swatchTone ? window.swatchTone(color) : 420, .04);
-  }) : null;
+  }, { custom: true }) : null;
   const initialSwatch = document.querySelector("#blankPalette .color-button.is-selected");
   if (initialSwatch) color = initialSwatch.dataset.color;
   paintBrushChoices();

@@ -158,7 +158,7 @@ function domElement(tagOrId) {
 }
 
 const nodes = Object.fromEntries([
-  "modeMenuScreen", "mosaicGalleryScreen", "mosaicGallery",
+  "modeMenuScreen", "mosaicGalleryScreen", "mosaicGallery", "mosaicGroups",
   "mosaicGalleryBack", "mosaicGalleryVoice",
 ].map((id) => [id, element(id)]));
 const spoken = [];
@@ -186,7 +186,7 @@ vm.runInNewContext(mosaicSource, {
 }, { filename: "mosaic-mode.js" });
 
 // Since 2026-12-03 the gallery is built on the first visit, not at start-up (the app
-// opened with every mode's pictures loading). So: nothing at cold-mount, 23 after the door.
+// opened with every mode's pictures loading). So: nothing at cold-mount, tabs and cards after the door.
 if (nodes.mosaicGallery.children.length !== 0) problems.push(`Mosaic cold-mount built ${nodes.mosaicGallery.children.length} cards before the door was opened, expected 0`);
 if (typeof mosaicWindow.openMosaicGallery !== "function") problems.push("Mosaic cold-mount did not publish its menu doorway");
 else {
@@ -196,11 +196,30 @@ else {
   }
   if (!spoken.includes("mosaic.gallery")) problems.push("Mosaic doorway did not announce its gallery");
 }
+// Since 2026-12-12 the sheets sit in groups behind picture tabs: the gallery
+// shows the first group, and every tab swaps in its own group's cards.
+const mosaicTabs = nodes.mosaicGroups.children;
+const mosaicGroups = mosaicWindow.mosaicGroups || [];
+const totalSheets = mosaicGroups.reduce((sum, group) => sum + group.pages.length, 0);
+if (mosaicGroups.length !== 6) problems.push(`Mosaic has ${mosaicGroups.length} groups, expected 6`);
+if (totalSheets !== 37) problems.push(`Mosaic groups hold ${totalSheets} sheets, expected 37`);
+if (mosaicTabs.length !== mosaicGroups.length) problems.push(`Mosaic built ${mosaicTabs.length} group tabs for ${mosaicGroups.length} groups`);
+const seenSheets = new Set();
+mosaicGroups.forEach((group, index) => {
+  if (mosaicTabs[index]) mosaicTabs[index].click();
+  const shown = nodes.mosaicGallery.children;
+  if (shown.length !== group.pages.length) problems.push(`Mosaic tab ${group.id} showed ${shown.length} cards, expected ${group.pages.length}`);
+  group.pages.forEach((page) => {
+    if (seenSheets.has(page.file)) problems.push(`Mosaic sheet ${page.file} is in two groups`);
+    seenSheets.add(page.file);
+  });
+});
+if (mosaicTabs[0]) mosaicTabs[0].click();
 const mosaicCards = nodes.mosaicGallery.children;
-if (mosaicCards.length !== 23) problems.push(`Mosaic doorway built ${mosaicCards.length} cards, expected 23`);
+if (mosaicCards.length !== 5) problems.push(`Mosaic first group showed ${mosaicCards.length} cards, expected 5`);
 if (mosaicCards[0]) mosaicCards[0].click();
-if (opened.length !== 1 || opened[0].id !== "happy-rocket" || opened[0].kind !== "mosaic") {
-  problems.push("Mosaic card did not open happy-rocket through the shared surface as kind=mosaic");
+if (opened.length !== 1 || opened[0].id !== "princess-crown" || opened[0].kind !== "mosaic") {
+  problems.push("Mosaic card did not open princess-crown through the shared surface as kind=mosaic");
 }
 if (nodes.mosaicGalleryScreen.hidden !== true) problems.push("Mosaic card left its gallery visible over the opened page");
 nodes.mosaicGalleryBack.click();
@@ -212,7 +231,7 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log("PASS  Mosaic cold-mount: 23 cards; doorway, card launch, and back path work.");
+console.log("PASS  Mosaic cold-mount: 37 sheets in 6 groups; doorway, group tabs, card launch, and back path work.");
 
 // The regular Colouring card is the app's namesake doorway. Exercise the real
 // gallery builder and doorway function, rather than inferring either from the

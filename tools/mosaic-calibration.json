@@ -182,6 +182,54 @@
       "smallest_cell_px": 3327
     },
     {
+      "file": "animal-bunny.webp",
+      "sha256": "1ac4b0eea76780bd6b7bede7c7100e89fc1cb592b7f604c7667c9a80a2244404",
+      "mask_px": 163265,
+      "cells": 24,
+      "pockets": 0,
+      "compact_fills": 45,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 5,
+      "largest_pocket_px": 1694,
+      "smallest_cell_px": 2304
+    },
+    {
+      "file": "animal-butterfly.webp",
+      "sha256": "b14e8f1b8863b48deaa34ce14d1485bb8030ca53f7a3382a5c75b37afa8d1743",
+      "mask_px": 147654,
+      "cells": 44,
+      "pockets": 0,
+      "compact_fills": 17,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1411,
+      "smallest_cell_px": 2203
+    },
+    {
+      "file": "animal-kitten.webp",
+      "sha256": "0a4468a5ba2a8bce255607782293fee2c16bd908340b3ef0d7e6906c5a183560",
+      "mask_px": 218333,
+      "cells": 20,
+      "pockets": 2,
+      "compact_fills": 15,
+      "largest_refused_radius": 2,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1654,
+      "smallest_cell_px": 1958
+    },
+    {
+      "file": "animal-puppy.webp",
+      "sha256": "98c9eba58a8150ff9dc6b9aad2ff4778ec24f250159de43acca30b9897fefd7e",
+      "mask_px": 162525,
+      "cells": 12,
+      "pockets": 2,
+      "compact_fills": 14,
+      "largest_refused_radius": 1,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1299,
+      "smallest_cell_px": 3363
+    },
+    {
       "file": "happy-rocket.webp",
       "sha256": "bbc46dea3f63831706a756ed1fa67625ca4cf90da940184c52379fe322332232",
       "mask_px": 185104,
@@ -192,6 +240,30 @@
       "smallest_compact_radius": 4,
       "largest_pocket_px": 1446,
       "smallest_cell_px": 4092
+    },
+    {
+      "file": "mermaid-friend.webp",
+      "sha256": "57c15b8fa5d2ed3154f119007ae2451bb46082d327ea7b792090f644113ed6fa",
+      "mask_px": 145705,
+      "cells": 55,
+      "pockets": 16,
+      "compact_fills": 23,
+      "largest_refused_radius": 2,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1570,
+      "smallest_cell_px": 2046
+    },
+    {
+      "file": "princess-castle.webp",
+      "sha256": "d3151eea8bee7a0c9142914ef75aee284856b18b1722e50cb61e4c64777c8ba8",
+      "mask_px": 186227,
+      "cells": 21,
+      "pockets": 0,
+      "compact_fills": 21,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 5,
+      "largest_pocket_px": 944,
+      "smallest_cell_px": 1978
     },
     {
       "file": "princess-crown.webp",
@@ -206,11 +278,35 @@
       "smallest_cell_px": 1906
     },
     {
+      "file": "princess-fairy.webp",
+      "sha256": "e9d119503cd77f37f6f14ec527533b9b28e38242ca2e9de1b9fc46e3997218c3",
+      "mask_px": 165004,
+      "cells": 33,
+      "pockets": 8,
+      "compact_fills": 25,
+      "largest_refused_radius": 2,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1608,
+      "smallest_cell_px": 1956
+    },
+    {
+      "file": "princess-gown.webp",
+      "sha256": "7255442b13734bbbd8c6b9dbc28e20b10d75ebda8399458b3ddbe91b938526d0",
+      "mask_px": 141845,
+      "cells": 31,
+      "pockets": 4,
+      "compact_fills": 26,
+      "largest_refused_radius": 2,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1696,
+      "smallest_cell_px": 2265
+    },
+    {
       "file": "princess-mermaid.webp",
-      "sha256": "bb25f8f54d8753c327ec7f72be40653da8edf3c1011705ae576899cfbc8f5c9d",
+      "sha256": "d137148c877209ae6fb4c9fd26770c99016ea772d80cd8b3a9b495d59f772092",
       "mask_px": 131524,
       "cells": 60,
-      "pockets": 11,
+      "pockets": 12,
       "compact_fills": 13,
       "largest_refused_radius": 2,
       "smallest_compact_radius": 3,
@@ -228,6 +324,42 @@
       "smallest_compact_radius": 3,
       "largest_pocket_px": 1608,
       "smallest_cell_px": 2232
+    },
+    {
+      "file": "princess-unicorn.webp",
+      "sha256": "b2555b5be60cccf442df3152adc0185858ef34e38aa4cb9f90d6ab787d430966",
+      "mask_px": 153425,
+      "cells": 22,
+      "pockets": 4,
+      "compact_fills": 28,
+      "largest_refused_radius": 2,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1704,
+      "smallest_cell_px": 2582
+    },
+    {
+      "file": "sea-fish.webp",
+      "sha256": "45ea207f05505aa2fcef503dda696bbbce122735b99ca56dc2773bcc590d83fa",
+      "mask_px": 205733,
+      "cells": 36,
+      "pockets": 0,
+      "compact_fills": 6,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 4,
+      "largest_pocket_px": 683,
+      "smallest_cell_px": 1949
+    },
+    {
+      "file": "sea-octopus.webp",
+      "sha256": "898462f594d8ae7315af2cf196962ab693f61aad26741da74d42cadd83e58682",
+      "mask_px": 148229,
+      "cells": 21,
+      "pockets": 2,
+      "compact_fills": 10,
+      "largest_refused_radius": 1,
+      "smallest_compact_radius": 3,
+      "largest_pocket_px": 1574,
+      "smallest_cell_px": 2872
     },
     {
       "file": "sea-turtle.webp",
@@ -264,6 +396,18 @@
       "smallest_compact_radius": 4,
       "largest_pocket_px": 1601,
       "smallest_cell_px": 1921
+    },
+    {
+      "file": "space-moon.webp",
+      "sha256": "81b16461cb1e4110b5514377bad4f1bbf72b0440d517c0dbb6902d17a6e64acd",
+      "mask_px": 171363,
+      "cells": 19,
+      "pockets": 0,
+      "compact_fills": 8,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 5,
+      "largest_pocket_px": 1636,
+      "smallest_cell_px": 2423
     },
     {
       "file": "space-planet.webp",
@@ -314,6 +458,18 @@
       "smallest_cell_px": 2319
     },
     {
+      "file": "sweet-donut.webp",
+      "sha256": "75df487ae3dde316947adb441257023b9ddcd8ee255edf1525028d6284bb4c63",
+      "mask_px": 206132,
+      "cells": 19,
+      "pockets": 0,
+      "compact_fills": 12,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 4,
+      "largest_pocket_px": 1093,
+      "smallest_cell_px": 3378
+    },
+    {
       "file": "sweet-ice-cream.webp",
       "sha256": "be1697a0ba13a09eb39159dc9db3d3adb4510e3fd3baccd366613678d7ee789d",
       "mask_px": 138474,
@@ -324,6 +480,18 @@
       "smallest_compact_radius": 7,
       "largest_pocket_px": 1723,
       "smallest_cell_px": 2597
+    },
+    {
+      "file": "sweet-lollipop.webp",
+      "sha256": "a24181b4645fc7cfd92833964a7700b1183b088e790a9280ebcc757f1976b3a1",
+      "mask_px": 173842,
+      "cells": 27,
+      "pockets": 0,
+      "compact_fills": 8,
+      "largest_refused_radius": 0,
+      "smallest_compact_radius": 4,
+      "largest_pocket_px": 801,
+      "smallest_cell_px": 2176
     }
   ],
   "pages_corpus": [
@@ -533,8 +701,8 @@
     }
   ],
   "generated": {
-    "date": "2026-11-05",
+    "date": "2026-12-12",
     "by": "tools/check-mosaic-fill.py --refresh-calibration",
-    "commit": "58cd55f919625ffce619ca8ce696f02c22d037ef"
+    "commit": "3ec504442b4c1e4ec51d39dbdfcafa88d57a096e"
   }
 }

@@ -67,6 +67,7 @@ const undoButton = document.querySelector("#undoButton");
 const clearButton = document.querySelector("#clearButton");
 const eraserButton = document.querySelector("#eraserButton");
 const peekButton = document.querySelector("#peekButton");
+const mosaicSparkleButton = document.querySelector("#mosaicSparkle");
 const canvasStage = document.querySelector("#canvasStage");
 const referenceImage = document.querySelector("#referenceImage");
 // The reference card's landscape home is a second figure down in the studio
@@ -102,6 +103,9 @@ let currentColorName = DEFAULT_COLOR.name;
 let currentSize = 26;
 let usingEraser = false;
 let referenceVisible = false;
+// Mosaic Sparkle. Remembered for this visit only: mosaic has no saved tool
+// switch, and a fresh load starts off. The flag is also stored on each fill.
+let mosaicSparkleOn = false;
 let clearArmed = false;
 let clearArmTimer = null;
 let clearedBackup = null;
@@ -411,6 +415,20 @@ const VOICE_LINES = {
   "page.mars-rover": "Let's color the friendly space robot! Pick a color, then draw with your finger.",
   "page.mermaid-dolphin": "Let's color the mermaid and the dolphin! Pick a color, then draw with your finger.",
   "page.mermaid-flower": "Let's color the mermaid with a flower! Pick a color, then draw with your finger.",
+  "page.mermaid-friend": "Let's color the mermaid! Pick a color, then tap a shape to fill it.",
+  "page.princess-fairy": "Let's color the fairy! Pick a color, then tap a shape to fill it.",
+  "page.princess-unicorn": "Let's color the unicorn! Pick a color, then tap a shape to fill it.",
+  "page.princess-castle": "Let's color the castle! Pick a color, then tap a shape to fill it.",
+  "page.princess-gown": "Let's color the princess! Pick a color, then tap a shape to fill it.",
+  "page.space-moon": "Let's color the sleepy moon! Pick a color, then tap a shape to fill it.",
+  "page.sea-fish": "Let's color the fish! Pick a color, then tap a shape to fill it.",
+  "page.sea-octopus": "Let's color the octopus! Pick a color, then tap a shape to fill it.",
+  "page.animal-kitten": "Let's color the kitten! Pick a color, then tap a shape to fill it.",
+  "page.animal-puppy": "Let's color the puppy! Pick a color, then tap a shape to fill it.",
+  "page.animal-bunny": "Let's color the bunny! Pick a color, then tap a shape to fill it.",
+  "page.animal-butterfly": "Let's color the butterfly! Pick a color, then tap a shape to fill it.",
+  "page.sweet-donut": "Let's color the donut! Pick a color, then tap a shape to fill it.",
+  "page.sweet-lollipop": "Let's color the lollipop! Pick a color, then tap a shape to fill it.",
   "page.mermaid-princess": "Let's color the ocean princess! Pick a color, then draw with your finger.",
   "page.moon-flag": "Let's color the moon explorer! Pick a color, then draw with your finger.",
   "page.pink-princess": "Let's color the heart princess! Pick a color, then draw with your finger.",
@@ -646,7 +664,7 @@ function buildBlankCard() {
 // Blank Page). Selection state is scoped to the container it builds into:
 // two palettes live in the document at once, and a tap on one must never
 // move the other's ring.
-function buildColorPalette(container, onSelect) {
+function buildColorPalette(container, onSelect, options = {}) {
   const initialIndex = COLORS.indexOf(DEFAULT_COLOR);
   const api = {};
   COLORS.forEach((color, index) => {
@@ -660,6 +678,40 @@ function buildColorPalette(container, onSelect) {
     button.addEventListener("click", () => api.select(button));
     container.appendChild(button);
   });
+  // "Your colour" (owner, 2026-12-09: a hue-to-black field like their
+  // screenshot). Opt-in, because the picture tray is sized to exactly 48
+  // swatches; the Blank Page's scrolling row asks for it and shows it first.
+  // It is an ordinary .color-button, so the tray reads dataset.color exactly
+  // as it does for the fixed colours.
+  if (options.custom && window.ColourField && typeof window.ColourField.open === "function") {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = "#8a5cf6";
+    input.className = "cf-native";
+    input.tabIndex = -1;
+    input.setAttribute("aria-hidden", "true");
+    const custom = document.createElement("button");
+    custom.className = "color-button color-button--custom";
+    custom.type = "button";
+    custom.style.setProperty("--swatch", input.value);
+    custom.setAttribute("aria-label", "Your colour");
+    custom.setAttribute("aria-haspopup", "dialog");
+    custom.dataset.color = input.value;
+    custom.dataset.name = "your colour";
+    const take = () => {
+      custom.dataset.color = input.value;
+      custom.style.setProperty("--swatch", input.value);
+      custom.classList.add("is-chosen");
+      api.select(custom);
+    };
+    input.addEventListener("input", take);
+    custom.addEventListener("click", () => {
+      if (custom.classList.contains("is-chosen")) api.select(custom);
+      window.ColourField.open(input);
+    });
+    container.prepend(custom);
+    container.prepend(input);
+  }
   api.select = (button) => {
     container.querySelectorAll(".color-button").forEach((item) => item.classList.toggle("is-selected", item === button));
     onSelect(button);
@@ -700,6 +752,7 @@ function openPage(page) {
   coloringScreen.hidden = false;
   canvasLoader.hidden = false;
   coloringScreen.classList.toggle("is-mosaic", mosaic);
+  syncMosaicSparkleButton();
   if (page.background) {
     coloringScreen.style.setProperty("--game-bg", `url("./assets/backgrounds/${page.background}")`);
   } else {
@@ -781,6 +834,7 @@ function goHome() {
   strokes = [];
   coloringScreen.hidden = true;
   coloringScreen.classList.remove("is-mosaic");
+  syncMosaicSparkleButton();
   // A mosaic page returns to the mosaic gallery; mosaic-mode.js publishes that
   // door the way pixel-mode.js publishes its own, and the coloring gallery is
   // the fallback if it has not loaded.
@@ -836,6 +890,9 @@ function beginStroke(event) {
   const point = canvasPoint(event);
   if (currentTool === "fill") {
     const action = { type: "fill", color: currentColor, point };
+    // The flag travels with the fill, so undo, clear-restore and save/reload
+    // replay the same glitter. A later plain fill omits it and paints the cell solid.
+    if (mosaicSparkleOn && activePage && activePage.kind === "mosaic") action.sparkle = true;
     /* Record only what painted. A tap on the mosaic's exterior or on a pocket fills
        nothing, so it must not live in the undo stack either -- Undo should never
        step through no-ops a child never saw. */
@@ -935,7 +992,7 @@ function rebuildPaintLayer() {
 
 function applyAction(stroke) {
     if (stroke.type === "fill") {
-      return floodFill(stroke.point, stroke.color);
+      return floodFill(stroke.point, stroke.color, stroke.sparkle);
     }
     if (stroke.type === "gradient") {
       const gradient = paintContext.createLinearGradient(stroke.start.x, stroke.start.y, stroke.end.x, stroke.end.y);
@@ -1024,7 +1081,110 @@ function inscribedRadius(indices, width) {
   return best;
 }
 
-function floodFill(point, color) {
+/* One mosaic cell's glitter. Stars are drawn on a spare canvas, then
+   destination-in keeps only the pixels the flood just filled, so the clip is
+   that set. The seed is Math.round of the fill point, the same numbers
+   saveStrokes writes, so undo and reload replay the same scatter. */
+function mosaicSparkleSeed(point) {
+  const x = Math.round(point.x);
+  const y = Math.round(point.y);
+  return (Math.imul(x, 374761393) ^ Math.imul(y, 668265263)) >>> 0;
+}
+
+function mosaicSparkleRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function mosaicLighterTint(color) {
+  const channels = String(color).match(/[a-f\d]{2}/gi);
+  if (!channels || channels.length < 3) return "#ffffff";
+  const mixed = channels.slice(0, 3).map((part) => {
+    const value = parseInt(part, 16);
+    return Math.round(value + (255 - value) * 0.62);
+  });
+  return `rgb(${mixed[0]}, ${mixed[1]}, ${mixed[2]})`;
+}
+
+// Glitter colours for a fill: white plus a lighter tint, except on a pale fill, where
+// white glitter would vanish -- there it is soft gold plus a deeper tint instead.
+function mosaicGlitterColours(color) {
+  const channels = String(color).match(/[a-f\d]{2}/gi);
+  if (!channels || channels.length < 3) return ["#ffffff", "#ffffff"];
+  const rgb = channels.slice(0, 3).map((part) => parseInt(part, 16));
+  const light = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 200;
+  if (!light) return ["#ffffff", mosaicLighterTint(color)];
+  const deeper = rgb.map((v) => Math.round(v * 0.72));
+  return ["#e2b13c", `rgb(${deeper[0]}, ${deeper[1]}, ${deeper[2]})`];
+}
+
+function mosaicGlintPath(ctx, x, y, radius, rotation) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const angle = rotation - Math.PI / 2 + i * Math.PI / 4;
+    const arm = i % 2 ? radius * 0.3 : radius;
+    const px = x + Math.cos(angle) * arm;
+    const py = y + Math.sin(angle) * arm;
+    if (i) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function paintMosaicSparkle(indices, color, point) {
+  if (!indices.length || !point) return;
+  const width = paintLayer.width;
+  const height = paintLayer.height;
+  const layer = paintMosaicSparkle.layer || (paintMosaicSparkle.layer = document.createElement("canvas"));
+  const mask = paintMosaicSparkle.mask || (paintMosaicSparkle.mask = document.createElement("canvas"));
+  layer.width = width;
+  layer.height = height;
+  mask.width = width;
+  mask.height = height;
+  const glitter = layer.getContext("2d");
+  const maskContext = mask.getContext("2d");
+  const maskImage = maskContext.createImageData(width, height);
+  const maskPixels = maskImage.data;
+  for (const index of indices) maskPixels[index * 4 + 3] = 255;
+  maskContext.putImageData(maskImage, 0, 0);
+
+  const random = mosaicSparkleRandom(mosaicSparkleSeed(point));
+  const [shine, tint] = mosaicGlitterColours(color);
+  // The 724px canvas shows at roughly a third of that on an iPad, so glints are sized
+  // in canvas px to read as 4-8 CSS px stars and 1-2 CSS px dots.
+  const count = Math.max(1, Math.round(indices.length / 2600));
+  const place = () => {
+    const index = indices[Math.floor(random() * indices.length)];
+    const x = index % width;
+    return { x: x + 0.5, y: (index - x) / width + 0.5 };
+  };
+  for (let n = 0; n < count; n += 1) {
+    const at = place();
+    glitter.fillStyle = n % 2 ? tint : shine;
+    mosaicGlintPath(glitter, at.x, at.y, 12 + random() * 12, random() * Math.PI);
+    glitter.fill();
+  }
+  for (let n = 0; n < count; n += 1) {
+    const at = place();
+    glitter.beginPath();
+    glitter.arc(at.x, at.y, 3 + random() * 2.5, 0, Math.PI * 2);
+    glitter.fillStyle = n % 2 ? shine : tint;
+    glitter.fill();
+  }
+  glitter.globalCompositeOperation = "destination-in";
+  glitter.drawImage(mask, 0, 0);
+  paintContext.save();
+  paintContext.globalCompositeOperation = "source-over";
+  paintContext.drawImage(layer, 0, 0);
+  paintContext.restore();
+}
+
+function floodFill(point, color, sparkle) {
   if (!linePixels) return 0;
   const width = paintLayer.width;
   const height = paintLayer.height;
@@ -1084,6 +1244,7 @@ function floodFill(point, color) {
     output.data[offset] = rgba[0]; output.data[offset + 1] = rgba[1]; output.data[offset + 2] = rgba[2]; output.data[offset + 3] = 255;
   }
   paintContext.putImageData(output, 0, 0);
+  if (sparkle) paintMosaicSparkle(indices, color, point);
   return indices.length;
 }
 
@@ -1306,6 +1467,22 @@ document.querySelector("#homeButton").addEventListener("click", goHome);
 document.querySelector("#finishButton").addEventListener("click", celebrate);
 undoButton.addEventListener("click", undoLastStroke);
 clearButton.addEventListener("click", handleClearTap);
+
+function syncMosaicSparkleButton() {
+  if (!mosaicSparkleButton) return;
+  const mosaic = Boolean(activePage && activePage.kind === "mosaic");
+  mosaicSparkleButton.hidden = !mosaic;
+  mosaicSparkleButton.classList.toggle("is-on", mosaicSparkleOn);
+  mosaicSparkleButton.setAttribute("aria-pressed", mosaicSparkleOn ? "true" : "false");
+}
+
+mosaicSparkleButton.addEventListener("click", () => {
+  if (!activePage || activePage.kind !== "mosaic") return;
+  mosaicSparkleOn = !mosaicSparkleOn;
+  syncMosaicSparkleButton();
+  tinyPop(mosaicSparkleOn ? 680 : 420, 0.06);
+  showMessage(mosaicSparkleOn ? "Sparkle" : "Plain fill");
+});
 
 peekButton.addEventListener("click", toggleReference);
 

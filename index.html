@@ -163,10 +163,17 @@
               <button class="size-button" data-size="48" type="button" aria-label="Big brush"><i></i></button>
               <button class="eraser-button" id="eraserButton" type="button" aria-label="Eraser"><span aria-hidden="true"></span></button>
             </div>
-            <div class="tool-options" data-options="fill" role="group" aria-label="Fill controls" hidden><span>Tap a space to fill it.</span></div>
+            <div class="tool-options" data-options="fill" role="group" aria-label="Fill controls" hidden>
+              <span>Tap a space to fill it.</span>
+              <!-- Mosaic only. Out of the 48-swatch grid on purpose: that tray is sized to those swatches. app.js shows this button on a mosaic page. -->
+              <button class="mosaic-sparkle" id="mosaicSparkle" type="button" aria-pressed="false" hidden>
+                <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" focusable="false"><path d="M12 2c.7 6.2 3.8 9.3 10 10-6.2.7-9.3 3.8-10 10-.7-6.2-3.8-9.3-10-10 6.2-.7 9.3-3.8 10-10z" fill="currentColor"/></svg></span>
+                <b>Sparkle</b>
+              </button>
+            </div>
             <div class="tool-options gradient-options" data-options="gradient" role="group" aria-label="Gradient controls" hidden>
-              <label>From <input id="gradientStart" type="color" value="#f46eb3" aria-label="Gradient first color"></label>
-              <label>To <input id="gradientEnd" type="color" value="#3c83ef" aria-label="Gradient second color"></label>
+              <label>From <input id="gradientStart" type="color" data-colour-field value="#f46eb3" aria-label="Gradient first color"></label>
+              <label>To <input id="gradientEnd" type="color" data-colour-field value="#3c83ef" aria-label="Gradient second color"></label>
             </div>
             <div class="tool-options stamp-options" data-options="stamp" role="group" aria-label="Stamp controls" hidden>
               <button class="stamp-choice is-selected" data-stamp="★" type="button" aria-label="Star stamp">★</button>
@@ -301,7 +308,8 @@
           </button>
         </header>
 
-        <div id="mosaicGallery" class="page-gallery page-gallery--mosaic" role="group" aria-label="Mosaic pictures to color"></div>
+        <div id="mosaicGroups" class="mosaic-groups" role="tablist" aria-label="Picture groups"></div>
+        <div id="mosaicGallery" class="page-gallery page-gallery--mosaic" role="tabpanel" aria-label="Mosaic pictures to color"></div>
       </section>
 
       <section id="cbnGalleryScreen" class="screen activity-gallery" hidden>
@@ -436,6 +444,7 @@
     <script src="./tap-zoom-guard.js"></script>
     <script src="./safe-storage.js"></script>
     <script src="./audio-wake.js"></script>
+    <script src="./colour-field.js"></script>
     <script src="./app.js"></script>
     <script src="./pixel-cards.js"></script>
     <script src="./pixel-mode.js"></script>
