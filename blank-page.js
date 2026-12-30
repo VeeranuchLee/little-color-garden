@@ -256,16 +256,20 @@ const cgMagicBrushKit = (() => {
     ctx.restore();
   }
 
+  // Each entry also carries `colours` (the fixed art colours its drawing
+  // functions actually lay) and `usesColor` (whether it also paints with the
+  // palette's colour). These name the page's own ink for the ink record
+  // below (owner brief, 2026-12-28).
   const brushes = [
-    { id: "rainbow", label: "Rainbow", message: "Rainbow magic!", spacing: 42, stroke: rainbowStripes, stamp: rainbowStar },
-    { id: "sparkle", label: "Sparkle", message: "Sparkle magic!", spacing: 30, stroke: sparkleLine, stamp: twinkle },
-    { id: "stars", label: "Stars", message: "Star magic!", spacing: 40, stamp: starStamp },
-    { id: "hearts", label: "Hearts", message: "Heart magic!", spacing: 42, stamp: heartStamp },
-    { id: "bubbles", label: "Bubbles", message: "Bubble magic!", spacing: 30, stamp: bubbleStamp },
-    { id: "glow", label: "Glow", message: "Glow magic!", stroke: glowLine },
-    { id: "confetti", label: "Confetti", message: "Confetti magic!", spacing: 30, stamp: confettiStamp },
-    { id: "flowers", label: "Flowers", message: "Flower magic!", spacing: 46, stamp: flowerStamp },
-    { id: "snow", label: "Snow", message: "Snow magic!", spacing: 36, stamp: snowStamp },
+    { id: "rainbow", label: "Rainbow", message: "Rainbow magic!", spacing: 42, stroke: rainbowStripes, stamp: rainbowStar, colours: [...BRIGHT, "#fff7a8", "#7b5bd6"], usesColor: false },
+    { id: "sparkle", label: "Sparkle", message: "Sparkle magic!", spacing: 30, stroke: sparkleLine, stamp: twinkle, colours: ["#ffd23f", "#fffbe0"], usesColor: true },
+    { id: "stars", label: "Stars", message: "Star magic!", spacing: 40, stamp: starStamp, colours: [...BRIGHT], usesColor: false },
+    { id: "hearts", label: "Hearts", message: "Heart magic!", spacing: 42, stamp: heartStamp, colours: [...PINKS], usesColor: false },
+    { id: "bubbles", label: "Bubbles", message: "Bubble magic!", spacing: 30, stamp: bubbleStamp, colours: ["#589eff"], usesColor: false },
+    { id: "glow", label: "Glow", message: "Glow magic!", stroke: glowLine, colours: [], usesColor: true },
+    { id: "confetti", label: "Confetti", message: "Confetti magic!", spacing: 30, stamp: confettiStamp, colours: [...BRIGHT], usesColor: false },
+    { id: "flowers", label: "Flowers", message: "Flower magic!", spacing: 46, stamp: flowerStamp, colours: ["#ffd23f", "#e8960c"], usesColor: true },
+    { id: "snow", label: "Snow", message: "Snow magic!", spacing: 36, stamp: snowStamp, colours: ["#a9d7ff", "#ffffff"], usesColor: false },
   ];
 
   return { brushes, stampsAlong, defaultId: "rainbow" };
@@ -458,12 +462,16 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   const stampPanel = document.querySelector("#blankStampPanel");
   const stampTray = document.querySelector("#blankStampTray");
   const categoryTray = document.querySelector("#blankStampCategories");
+  const paperBack = document.querySelector("#blankPaper");
+  const paperButton = document.querySelector("#blankPaperButton");
+  const paperTray = document.querySelector("#blankPaperTray");
   const clearButton = document.querySelector("#blankClear");
   const undoButton = document.querySelector("#blankUndo");
   const redoButton = document.querySelector("#blankRedo");
   const selectAll = (root, selector) => root && typeof root.querySelectorAll === "function" ? [...root.querySelectorAll(selector)] : [];
   const toolButtons = selectAll(document, "[data-blank-tool]");
   const speak = window.speak || (() => {});
+  const speakLabel = window.speakLabel || (() => false);
   const pop = window.tinyPop || (() => {});
   const STORAGE_KEY = "little-color-garden:blank-page-v2";
   const BRUSH_SIZE = 26;
@@ -482,13 +490,25 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     '<path d="M6.4 6.5l.8 11.7a2 2 0 0 0 2 1.9h5.6a2 2 0 0 0 2-1.9l.8-11.7"/>' +
     '<path d="M10.2 10.4v5.7M13.8 10.4v5.7"/></svg>';
 
+  // Shapes, boxes and arrows (owner idea, 2026-11-15: the blank page as "my
+  // first PowerPoint") ride the sticker system as a third sticker kind,
+  // "shape": the drawings are the strings in blank-shapes.js (loaded before
+  // this file), and each one takes the palette's colour at the moment it is
+  // placed. Wide items (arrows, banner, the wide boxes) land about 40% of the
+  // page's shorter side wide; everything else keeps the standard share.
+  const SHAPE_STICKERS = Array.isArray(window.BLANK_SHAPES) ? window.BLANK_SHAPES : [];
+  const shapeById = new Map(SHAPE_STICKERS.map((shape) => [shape.id, shape]));
+  const SHAPE_DEFAULT_COLOR = "#60439b";
+  const SHAPE_COLOR = /^#[0-9a-f]{6}$/i;
+  const WIDE_STAMP_SHARE = .40;
+
   // The packs are shared with Stamping (sticker-kit.js), so the list lives once.
   const THEMED_STAMPS = window.cgStickerPacks;
   const turn = window.cgTurn;
   const holdTurn = window.cgHoldTurn;
   const tileArt = window.cgTileArt;
   const stickerActions = document.querySelector("#blankStickerActions");
-  const categoryLabels = { space: "Space", princess: "Princess", mermaid: "Mermaid", castle: "Magic Castle", animals: "Animals & Pets", bugs: "Bugs", ocean: "Ocean", food: "Sweets", fruit: "Fruit", veg: "Vegetables", meals: "Meals & Snacks", dishes: "Dishes", vehicles: "Vehicles", home: "Home & Tea Party", beds: "Beds", cleaning: "Cleaning", baby: "Baby", dinosaurs: "Dinosaurs", effects: "Magic Effects", abc: "ABC", numbers: "123" };
+  const categoryLabels = { shapes: "Arrows & Boxes", space: "Space", princess: "Princess", royal: "Kings & Queens", mermaid: "Mermaid", friends: "Sea Friends", castle: "Magic Castle", animals: "Animals & Pets", bugs: "Bugs", ocean: "Ocean", food: "Sweets", fruit: "Fruit", veg: "Vegetables", meals: "Meals & Snacks", dishes: "Dishes", vehicles: "Vehicles", home: "Home & Tea Party", beds: "Beds", cleaning: "Cleaning", baby: "Baby", dinosaurs: "Dinosaurs", effects: "Magic Effects", abc: "ABC", numbers: "123" };
   const stampImages = new Map();
   let tool = "brush";
   let color = "#f04455";
@@ -513,11 +533,71 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   let historyBusy = false;
   let clearArmed = false;
   let clearTimer = null;
+  // The chosen paper id ("white" is today's plain page). Part of the page
+  // state: saved with the page, carried by every history entry, reset by Clear.
+  let paperId = "white";
+
+  // ---- The page's own ink, in words the Art Show can check (owner brief,
+  // 2026-12-28). `pageStats` is the smallest honest record of what the child's
+  // own tools put on the page: the colours laid by the brush, fill and drawn
+  // shapes; the magic brushes used; how many drawn shapes landed. Placed
+  // picture stickers are art that came out of a pack, not the child's ink, so
+  // they count for their own goals and never as colours. The record rides with
+  // every history entry and every save, so Undo/Redo and reloads step it back
+  // and forth with the page; a page saved before this record existed simply
+  // has none yet, and new marks rebuild it.
+  let pageStats = freshStats(null);
+
+  // The Art Show's page slot: while the show is on, saves go to its own key.
+  // `showKept` is true once this show picture is in My Art, false again after
+  // any change; `freePage` holds the free page itself until the show ends.
+  const SHOW_KEY = "little-color-garden:blank-show-page-v1";
+  let showSlotActive = false;
+  let showTheme = "";
+  let showKept = true;
+  let freePage = null;
+  let pageLoading = false;
+  let pageLoadSeq = 0;
+  let pageReady = Promise.resolve();
+
+  function pagePayload() {
+    const page = { image: snapshot(), stickers: stickers.map((sticker) => ({ ...sticker })), w: canvas.width, h: canvas.height, paper: paperId, stats: statsSnapshot() };
+    if (showSlotActive) { page.theme = showTheme; page.kept = showKept; }
+    return page;
+  }
+
+  function freshStats(saved) {
+    const colours = Array.isArray(saved && saved.colours) ? saved.colours.filter((value) => typeof value === "string" && value.length <= 9) : [];
+    const magic = Array.isArray(saved && saved.magic) ? saved.magic.filter((value) => typeof value === "string" && value.length <= 12) : [];
+    return {
+      colours: [...new Set(colours)].slice(0, 48),
+      magic: [...new Set(magic)].slice(0, 9),
+      shapes: saved && Number.isFinite(saved.shapes) && saved.shapes > 0 ? Math.min(999, Math.floor(saved.shapes)) : 0
+    };
+  }
+  function statsSnapshot() { return { colours: [...pageStats.colours], magic: [...pageStats.magic], shapes: pageStats.shapes }; }
+  function noteColour(value) {
+    if (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)) return;
+    pageStats.colours.push(value.toLowerCase());
+    if (pageStats.colours.length > 64) pageStats.colours = pageStats.colours.slice(-48);
+  }
+  function noteMagic() {
+    const brush = magicBrush();
+    if (!brush) return;
+    pageStats.magic.push(brush.id);
+    if (pageStats.magic.length > 16) pageStats.magic = pageStats.magic.slice(-9);
+    // A magic stroke also lays the brush's own art colours, and the palette's
+    // colour where the brush paints with it.
+    for (const fixed of brush.colours || []) noteColour(fixed);
+    if (brush.usesColor) noteColour(color);
+  }
 
   // ---- Placed stickers (owner brief, 2026-10-05, section 1) ----------------
-  // Each sticker: { id, kind: "image"|"tile", theme?, value, x, y, scale }.
-  // x/y are the centre as a fraction of the canvas (so a page resize keeps the
-  // sticker where the child put it); scale multiplies the default share.
+  // Each sticker: { id, kind: "image"|"tile"|"shape", theme?, value, color?,
+  // x, y, scale }. x/y are the centre as a fraction of the canvas (so a page
+  // resize keeps the sticker where the child put it); scale multiplies the
+  // default share. A shape sticker (owner idea, 2026-11-15) carries the colour
+  // it was placed with, and keeps it.
   let stickers = [];
   let stickerSeq = 1;
   let selectedStickerId = null;
@@ -532,6 +612,7 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
 
   function showMessage(text) {
     message.textContent = text;
+    speakLabel(text);
     window.clearTimeout(showMessage.timer);
     showMessage.timer = window.setTimeout(() => { message.textContent = ""; }, 2600);
   }
@@ -546,11 +627,15 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   function stickerSnapshot() { return JSON.stringify(stickers); }
 
   // One undo entry is the whole page: the paper bitmap plus every sticker,
-  // and the paper's own size, so a step back restores the page's shape too.
-  function captureState() { return { image: snapshot(), stickers: stickerSnapshot(), w: canvas.width, h: canvas.height }; }
+  // the paper's own size, the chosen paper, and the ink record, so a step back
+  // restores the page's shape, its background and its goals together.
+  function captureState() { return { image: snapshot(), stickers: stickerSnapshot(), w: canvas.width, h: canvas.height, paper: paperId, stats: statsSnapshot() }; }
 
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ image: snapshot(), stickers, w: canvas.width, h: canvas.height })); } catch (_) {}
+    if (pageLoading) return; // never write a page that is still coming in
+    // During the Art Show the page in hand belongs to the show: its saves go
+    // to the show's own key, so the free page's saved copy is never touched.
+    try { localStorage.setItem(showSlotActive ? SHOW_KEY : STORAGE_KEY, JSON.stringify(pagePayload())); } catch (_) {}
   }
 
   function updateHistoryButtons() {
@@ -559,11 +644,13 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   }
 
   function commit(before) {
-    // Callers that only touch the paper pass a bare image; the stickers ride
-    // along unchanged. Sticker gestures pass a full captureState().
-    undoStack.push(typeof before === "string" ? { image: before, stickers: stickerSnapshot(), w: canvas.width, h: canvas.height } : before);
+    // Callers that only touch the paper pass a bare image; the stickers (and
+    // the paper choice) ride along unchanged. Sticker gestures and paper
+    // changes pass a full captureState().
+    undoStack.push(typeof before === "string" ? { image: before, stickers: stickerSnapshot(), w: canvas.width, h: canvas.height, paper: paperId, stats: statsSnapshot() } : before);
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     redoStack = [];
+    showKept = false;
     updateHistoryButtons();
     saveState();
   }
@@ -575,14 +662,17 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     const entry = undoStack.pop();
     // The page's shape first, so the stickers are laid out on the right paper.
     setPaperShape(entry.w, entry.h);
+    applyPaper(entry.paper);
     // The sticker half of the page state is synchronous. Apply it at the
     // history transition, before the bitmap's Image decode yields, so no old
     // restore can leave or re-add live DOM objects after the click handler.
     setStickers(entry.stickers);
+    pageStats = freshStats(entry.stats);
     updateHistoryButtons();
-    await restore(entry.image);
+    await (pageReady = restore(entry.image));
     historyBusy = false;
     updateHistoryButtons();
+    showKept = false;
     saveState();
     pop(300, 0.06);
   }
@@ -593,11 +683,14 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     undoStack.push(captureState());
     const entry = redoStack.pop();
     setPaperShape(entry.w, entry.h);
+    applyPaper(entry.paper);
     setStickers(entry.stickers);
+    pageStats = freshStats(entry.stats);
     updateHistoryButtons();
-    await restore(entry.image);
+    await (pageReady = restore(entry.image));
     historyBusy = false;
     updateHistoryButtons();
+    showKept = false;
     saveState();
     pop(440, 0.06);
   }
@@ -834,6 +927,45 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     return stampImages.get(key);
   }
 
+  // ---- Shape stickers (owner idea, 2026-11-15) -----------------------------
+  // A shape's drawing is a string of SVG markup that paints in currentColor,
+  // so colouring it is a string swap: build the whole <svg> (carrying its own
+  // width/height so every browser reports a firm natural size) with the chosen
+  // colour in place of currentColor, and hand it to the sticker's <img> as a
+  // data: URL. One cache per shape-and-colour pair is plenty for a page.
+  function shapeBox(shape) {
+    const parts = String(shape && shape.viewBox || "").trim().split(/\s+/);
+    const width = Number(parts[2]);
+    const height = Number(parts[3]);
+    return width > 0 && height > 0 ? { width, height } : { width: 200, height: 200 };
+  }
+
+  const shapeUrls = new Map();
+  function shapeUrl(id, colour) {
+    const shape = shapeById.get(id);
+    if (!shape) return "";
+    const paint = SHAPE_COLOR.test(colour || "") ? colour : SHAPE_DEFAULT_COLOR;
+    const key = `${id}|${paint}`;
+    if (!shapeUrls.has(key)) {
+      const box = shapeBox(shape);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}" viewBox="${shape.viewBox}">${shape.body.replaceAll("currentColor", paint)}</svg>`;
+      shapeUrls.set(key, `data:image/svg+xml,${encodeURIComponent(svg)}`);
+    }
+    return shapeUrls.get(key);
+  }
+
+  // A sticker's default share of the page's shorter side. Wide shapes (the
+  // viewBox is wider than tall: arrows, banner, the wide boxes) come in at the
+  // slide-shape share so a first "slide" fills its box; everything else keeps
+  // the share every other sticker has always had.
+  function stickerShare(sticker) {
+    if (sticker.kind !== "shape") return DEFAULT_STAMP_SHARE;
+    const shape = shapeById.get(sticker.value);
+    if (!shape) return DEFAULT_STAMP_SHARE;
+    const box = shapeBox(shape);
+    return box.width / box.height >= 1.25 ? WIDE_STAMP_SHARE : DEFAULT_STAMP_SHARE;
+  }
+
   // ---- Sticker layer (owner brief, 2026-10-05) -----------------------------
   // A placed sticker is a DOM object above the canvas, never pixels inside
   // it, so it stays draggable, resizable and deletable after placement. The
@@ -848,6 +980,13 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   // sticker vanished under the frame.)
   function stickerHeight(element, sticker, width) {
     if (sticker.kind === "tile") return width;
+    // A shape's drawing is this app's own string, so its box is known without
+    // waiting for any image to decode.
+    if (sticker.kind === "shape") {
+      const shape = shapeById.get(sticker.value);
+      const box = shape && shapeBox(shape);
+      return box ? width * box.height / box.width : width;
+    }
     const image = element.querySelector("img");
     if (image && image.complete && image.naturalWidth) return width * image.naturalHeight / image.naturalWidth;
     const cached = stampImages.get(`${sticker.theme}-${sticker.value}`);
@@ -863,7 +1002,7 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   // on the page keeps the whole turned sticker on the page.
   function layoutSticker(element, sticker) {
     const rect = canvas.getBoundingClientRect();
-    const width = Math.min(rect.width, rect.height) * DEFAULT_STAMP_SHARE * sticker.scale;
+    const width = Math.min(rect.width, rect.height) * stickerShare(sticker) * sticker.scale;
     const height = stickerHeight(element, sticker, width);
     const covered = turn ? turn.box(width, height, sticker.rot || 0) : { width, height };
     element.style.width = `${Math.round(covered.width)}px`;
@@ -935,6 +1074,13 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     if (sticker.kind === "tile") {
       image.src = tileArt ? tileArt.url(sticker.value) : "";
       element.setAttribute("aria-label", `${sticker.value} sticker`);
+    } else if (sticker.kind === "shape") {
+      // The colour is baked in here: the palette's colour at placement (kept
+      // on the sticker object), or the dark default for a saved sticker that
+      // predates colours.
+      image.src = shapeUrl(sticker.value, sticker.color);
+      const shape = shapeById.get(sticker.value);
+      element.setAttribute("aria-label", `${shape ? shape.label : sticker.value} shape`);
     } else {
       image.src = `./assets/blank-stamps/${sticker.theme}-${sticker.value}.webp`;
       element.setAttribute("aria-label", `${sticker.value.replaceAll("-", " ")} sticker`);
@@ -948,7 +1094,10 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     remove.setAttribute("aria-label", "Remove this sticker");
     remove.innerHTML = BIN_ICON;
     remove.addEventListener("pointerdown", (event) => event.stopPropagation());
-    remove.addEventListener("click", () => deleteSticker(sticker.id));
+    remove.addEventListener("click", () => {
+      speakLabel(remove.getAttribute("aria-label"));
+      deleteSticker(sticker.id);
+    });
     const handle = document.createElement("span");
     handle.className = "blank-sticker__handle";
     handle.setAttribute("aria-hidden", "true");
@@ -963,7 +1112,10 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
 
     element.addEventListener("pointerdown", (event) => beginStickerGesture(event, sticker, "sticker"));
     handle.addEventListener("pointerdown", (event) => beginStickerGesture(event, sticker, "handle"));
-    turnHandle.addEventListener("pointerdown", (event) => beginStickerGesture(event, sticker, "turn"));
+    turnHandle.addEventListener("pointerdown", (event) => {
+      speakLabel(turnHandle.getAttribute("aria-label"));
+      beginStickerGesture(event, sticker, "turn");
+    });
     return element;
   }
 
@@ -995,6 +1147,15 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
 
   function placeSticker(point, before) {
     const sticker = { id: stickerSeq++, kind: selectedStamp.kind, theme: selectedStamp.theme, value: selectedStamp.value, x: point.x / canvas.width, y: point.y / canvas.height, scale: 1, rot: 0, flip: false };
+    // A shape takes the palette's colour at the moment it lands and keeps it
+    // (owner idea, 2026-11-15). `color` is the current choice, or the last one
+    // when the eraser has the palette cleared. It is the child's own ink too,
+    // so it counts for the colour and shape goals.
+    if (selectedStamp.kind === "shape") {
+      sticker.color = color;
+      noteColour(color);
+      pageStats.shapes += 1;
+    }
     stickers.push(sticker);
     const element = buildStickerElement(sticker);
     stickerElements.set(sticker.id, element);
@@ -1019,12 +1180,16 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   function sanitizeStickers(list) {
     if (!Array.isArray(list)) return [];
     // Saved stickers are untrusted (localStorage): keep only well-formed
-    // entries and re-clamp everything a gesture could have left behind.
+    // entries and re-clamp everything a gesture could have left behind. A
+    // shape must name a known drawing; its colour, if absent or malformed
+    // (every save from before shapes existed), falls back to the dark default.
     return list
       .filter((item) => item && (item.kind === "tile" ? typeof item.value === "string" && item.value
+        : item.kind === "shape" ? typeof item.value === "string" && shapeById.has(item.value)
         : item.kind === "image" && typeof item.theme === "string" && typeof item.value === "string")
         && Number.isFinite(+item.x) && Number.isFinite(+item.y) && Number.isFinite(+item.scale))
       .map((item) => ({ id: stickerSeq++, kind: item.kind, theme: item.theme, value: item.value,
+        ...(item.kind === "shape" ? { color: SHAPE_COLOR.test(item.color || "") ? item.color : SHAPE_DEFAULT_COLOR } : {}),
         x: Math.min(.97, Math.max(.03, +item.x)), y: Math.min(.97, Math.max(.03, +item.y)), scale: clampScale(+item.scale),
         rot: turn ? turn.normalise(item.rot || 0) : 0, flip: item.flip === true }));
   }
@@ -1144,6 +1309,88 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   window.addEventListener("pointerup", (event) => endStickerGesture(event.pointerId));
   window.addEventListener("pointercancel", (event) => endStickerGesture(event.pointerId));
 
+  // ---- Papers (owner idea, 2026-11-15: "Add backgrounds") ------------------
+  // The paper is a layer BEHIND the bitmap (#blankPaper in the paper frame),
+  // never pixels inside it: #blankCanvas stays opaque white and the eraser
+  // still paints white, but while a non-white paper is chosen the canvas
+  // blends multiply (styles.css), so its white pixels show the paper through
+  // -- felt-tip on printed paper -- and erasing uncovers the paper again.
+  // Changing the paper never alters the drawing or the stickers; it is one
+  // undoable step, saved with the page and reset to white by Clear.
+  const BLANK_PAPERS = [
+    { id: "white", label: "Plain white paper", background: "#fff" },
+    { id: "cream", label: "Cream paper", background: "#fff6dc" },
+    { id: "pink", label: "Pink paper", background: "#ffe3ec" },
+    { id: "mint", label: "Mint paper", background: "#ddf5e6" },
+    { id: "sky", label: "Sky paper", background: "#ddefff" },
+    { id: "lilac", label: "Lilac paper", background: "#ebe3ff" },
+    { id: "peach", label: "Peach paper", background: "#ffe6d1" },
+    // The three patterned papers are CSS gradients on white, so they cost no
+    // art and stay crisp at any size.
+    { id: "lines", label: "Ruled paper", background: "repeating-linear-gradient(to bottom, transparent 0 34px, rgba(96,67,155,.22) 34px 37px, transparent 37px 40px), #fff" },
+    { id: "grid", label: "Grid paper", background: "linear-gradient(rgba(96,67,155,.18) 2.5px, transparent 2.5px) 0 0 / 38px 38px, linear-gradient(90deg, rgba(96,67,155,.18) 2.5px, transparent 2.5px) 0 0 / 38px 38px, #fff" },
+    { id: "dots", label: "Dotted paper", background: "radial-gradient(rgba(96,67,155,.3) 3px, transparent 3.4px) 4px 4px / 40px 40px, #fff" },
+    // The picture papers cover the page, centred.
+    { id: "forest-friends", label: "Forest friends paper", background: "#fff url(./assets/backgrounds/forest-friends.jpg) center / cover no-repeat" },
+    { id: "moon", label: "Moon paper", background: "#fff url(./assets/backgrounds/moon.jpg) center / cover no-repeat" },
+    { id: "rainbow-castle", label: "Rainbow castle paper", background: "#fff url(./assets/backgrounds/rainbow-castle.jpg) center / cover no-repeat" },
+    { id: "saturn", label: "Saturn paper", background: "#fff url(./assets/backgrounds/saturn.jpg) center / cover no-repeat" },
+    { id: "space-soft", label: "Starry sky paper", background: "#fff url(./assets/backgrounds/space-soft.jpg) center / cover no-repeat" },
+    { id: "spring-meadow", label: "Spring meadow paper", background: "#fff url(./assets/backgrounds/spring-meadow.jpg) center / cover no-repeat" }
+  ];
+  const paperById = new Map(BLANK_PAPERS.map((paper) => [paper.id, paper]));
+
+  function applyPaper(id) {
+    const paper = paperById.get(id) || paperById.get("white");
+    paperId = paper.id;
+    if (paperBack) paperBack.style.background = paper.background;
+    // The blend mode is carried only while a non-white paper is chosen; a
+    // plain white page keeps today's exact rendering path.
+    if (paperFrame) paperFrame.classList.toggle("is-on-paper", paper.id !== "white");
+    selectAll(paperTray, "button").forEach((button) => button.classList.toggle("is-selected", button.dataset.paper === paper.id));
+  }
+
+  function choosePaper(id) {
+    if (id !== paperId) {
+      const before = captureState();
+      applyPaper(id);
+      commit(before);
+      pop(560, .05);
+    }
+    // Choosing a paper closes the tray -- including re-choosing the paper
+    // already on the page, which changes nothing else.
+    if (paperTray) paperTray.hidden = true;
+  }
+
+  function buildPaperTray() {
+    if (!paperTray) return;
+    BLANK_PAPERS.forEach((paper) => {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "blank-paper-choice"; button.dataset.paper = paper.id;
+      button.setAttribute("aria-label", paper.label);
+      // The thumbnail is the paper itself: the same colour, gradient or
+      // picture, small.
+      button.style.background = paper.background;
+      button.addEventListener("click", () => choosePaper(paper.id));
+      paperTray.appendChild(button);
+    });
+  }
+
+  if (paperButton) paperButton.addEventListener("click", () => {
+    const opening = paperTray && paperTray.hidden;
+    if (opening) {
+      disarmClear();
+      // The paper tray shares the choice strip with the sticker and brush
+      // pickers; it opens alone, and picking any tool brings those back.
+      stampPanel.hidden = true;
+      if (brushTray) brushTray.hidden = true;
+      paperTray.hidden = false;
+    } else if (paperTray) {
+      paperTray.hidden = true;
+    }
+    pop(opening ? 520 : 320, .04);
+  });
+
   function setTool(next) {
     // The sticker picker opens with the tool and collapses the moment a sticker
     // is chosen, so the whole canvas is free for placement (owner brief). Tapping
@@ -1159,6 +1406,8 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     // brings it back (the way the Sticker picker works).
     if (brushTray) brushTray.hidden = next === "brush" ? (sameBrushTool ? !brushTray.hidden : false) : true;
     stampPanel.hidden = next === "stamp" ? (sameStampTool ? !stampPanel.hidden : false) : true;
+    // The paper tray is a chooser, not a tool: any tool choice folds it away.
+    if (paperTray) paperTray.hidden = true;
     if (next !== "eraser" && palette) palette.markSelected(color);
     if (next === "eraser" && palette) palette.clearSelection();
     disarmClear();
@@ -1166,6 +1415,7 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   }
 
   function begin(event) {
+    if (pageLoading) { event.preventDefault(); return; }
     event.preventDefault();
     disarmClear();
     const point = pointFrom(event);
@@ -1173,9 +1423,9 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
       const before = captureState();
       selectSticker(null);
       if (tool === "fill") {
-        if (fillAt(point)) { commit(before); pop(280, .05); }
+        if (fillAt(point)) { noteColour(color); commit(before); pop(280, .05); }
       } else if (tool === "shape") {
-        drawShape(point); commit(before); pop(440, .05);
+        drawShape(point); noteColour(color); pageStats.shapes += 1; commit(before); pop(440, .05);
       } else {
         placeSticker(point, before);
       }
@@ -1208,6 +1458,11 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     if (!drawing || event.pointerId !== pointerId) return;
     stopAirHold();
     event.preventDefault(); drawing = false; pointerId = null; previousPoint = null;
+    // The stroke is the child's own ink: remember its colour, or the magic
+    // brush and the art colours it laid, before the page is committed. The
+    // eraser records nothing -- it lays white, not a colour.
+    if (tool === "brush") noteColour(color);
+    else if (tool === "magic") noteMagic();
     commit(beforeGesture); beforeGesture = null;
   }
 
@@ -1225,7 +1480,9 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
         break;
       }
     }
-    if (alreadyClean && !stickers.length) {
+    // A page whose only change is the paper is not "already clean": Clear
+    // resets the paper to white too, so it must still arm and confirm.
+    if (alreadyClean && !stickers.length && paperId === "white") {
       disarmClear();
       speak("blank.already-clean");
       return;
@@ -1239,10 +1496,14 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     // handler. The bitmap clear follows, and both halves share `before` as
     // one history entry for Undo/Redo.
     replaceStickerState([]);
+    // A cleared page is a fresh page for the ink record as well.
+    pageStats = freshStats(null);
     context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height);
     // A cleared page is a fresh page: it fills the screen as the iPad is held
-    // now. Undo brings back the old picture in its own shape.
+    // now, on plain white paper again. Undo brings back the old picture in its
+    // own shape, on the paper it was on.
     fitEmptyPaperToScreen();
+    applyPaper("white");
     commit(before); disarmClear(); speak("blank.clear-done"); pop(280, .08);
   }
 
@@ -1251,16 +1512,27 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     if (typeof stampTray.scrollTo === "function") stampTray.scrollTo({ left: 0 });
     const entries = category === "abc" ? [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((value) => ({ kind: "tile", value }))
       : category === "numbers" ? [..."0123456789"].map((value) => ({ kind: "tile", value }))
+      : category === "shapes" ? SHAPE_STICKERS.map((shape) => ({ kind: "shape", value: shape.id }))
       : THEMED_STAMPS[category].map((value) => ({ kind: "image", theme: category, value }));
     entries.forEach((entry, index) => {
       const button = document.createElement("button"); button.type = "button"; button.className = "blank-stamp-choice";
+      const shape = entry.kind === "shape" ? shapeById.get(entry.value) : null;
       if (entry.kind === "image") { const image = document.createElement("img"); image.src = `./assets/blank-stamps/${entry.theme}-${entry.value}.webp`; image.alt = ""; button.appendChild(image); }
+      else if (shape) {
+        // The shape's own drawing, in the palette's colour right now (the
+        // last colour if the eraser has the palette cleared): what a child
+        // picks is the colour that lands on the page.
+        const image = document.createElement("img"); image.alt = "";
+        image.dataset.shapeThumb = entry.value;
+        image.src = shapeUrl(entry.value, color);
+        button.appendChild(image);
+      }
       else {
         button.classList.add("blank-stamp-choice--tile");
         if (tileArt) { const image = document.createElement("img"); image.src = tileArt.url(entry.value); image.alt = ""; button.appendChild(image); }
         else button.textContent = entry.value;
       }
-      button.setAttribute("aria-label", `${entry.value.replaceAll("-", " ")} stamp`);
+      button.setAttribute("aria-label", shape ? `${shape.label} shape` : `${entry.value.replaceAll("-", " ")} stamp`);
       button.addEventListener("click", () => {
         selectedStamp = entry;
         selectAll(stampTray, "button").forEach((candidate) => candidate.classList.toggle("is-selected", candidate === button));
@@ -1276,11 +1548,21 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     selectAll(categoryTray, "button").forEach((button) => button.classList.toggle("is-selected", button.dataset.category === category));
   }
 
+  // A new swatch repaints the open Shapes tray in the new colour, the way the
+  // Brush tray's samples repaint (owner idea, 2026-11-15).
+  function paintShapeChoices() {
+    selectAll(stampTray, "[data-shape-thumb]").forEach((image) => { image.src = shapeUrl(image.dataset.shapeThumb, color); });
+  }
+
   Object.keys(categoryLabels).forEach((category) => {
     const button = document.createElement("button"); button.type = "button"; button.dataset.category = category;
     const picture = document.createElement("span"); picture.className = "blank-pack-picture"; picture.setAttribute("aria-hidden", "true");
     const image = document.createElement("img"); image.alt = "";
-    if (THEMED_STAMPS[category]) {
+    if (category === "shapes") {
+      // The Shapes pack has no photo assets: its cover is a little collage in
+      // the pack's own drawing style -- a box to fill, an arrow, a shape.
+      image.src = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72"><g fill="none" stroke="#60439b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="42" height="30" rx="9"/><circle cx="24" cy="54" r="9"/><path d="M50 23H64"/></g><path d="M60 11L88 23L60 35Z" fill="#60439b"/></svg>')}`;
+    } else if (THEMED_STAMPS[category]) {
       image.src = `./assets/blank-stamps/${category}-${THEMED_STAMPS[category][0]}.webp`;
     } else {
       const glyph = category === "abc" ? "ABC" : "123";
@@ -1290,7 +1572,7 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     const label = document.createElement("small"); label.textContent = categoryLabels[category];
     button.appendChild(picture); button.appendChild(label);
     button.setAttribute("aria-label", categoryLabels[category]);
-    button.addEventListener("click", () => { buildStampTray(category); pop(520, .04); }); categoryTray.appendChild(button);
+    button.addEventListener("click", () => { buildStampTray(category); speakLabel(categoryLabels[category]); pop(520, .04); }); categoryTray.appendChild(button);
   });
   // ---- Magic picker (owner brief, 2026-10-28) ------------------------------
   // Built the way the Shapes tray works: it shows with the Magic tool and
@@ -1425,7 +1707,9 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   buildBrushTray();
 
   buildStampTray();
-  if (window.wholeItemTray) { window.wholeItemTray(categoryTray); window.wholeItemTray(stampTray); if (magicTray) window.wholeItemTray(magicTray); if (brushTray) window.wholeItemTray(brushTray); }
+  buildPaperTray();
+  applyPaper(paperId);
+  if (window.wholeItemTray) { window.wholeItemTray(categoryTray); window.wholeItemTray(stampTray); if (magicTray) window.wholeItemTray(magicTray); if (brushTray) window.wholeItemTray(brushTray); if (paperTray) window.wholeItemTray(paperTray); }
 
   toolButtons.forEach((button) => button.addEventListener("click", () => setTool(button.dataset.blankTool)));
   selectAll(shapeTray, "button").forEach((button) => button.addEventListener("click", () => {
@@ -1437,13 +1721,168 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   const palette = window.buildColorPalette ? window.buildColorPalette(paletteRoot, (button) => {
     color = button.dataset.color; if (tool === "eraser") setTool("brush"); else palette.markSelected(color);
     paintBrushChoices();
+    paintShapeChoices();
     pop(window.swatchTone ? window.swatchTone(color) : 420, .04);
   }, { custom: true }) : null;
   const initialSwatch = document.querySelector("#blankPalette .color-button.is-selected");
   if (initialSwatch) color = initialSwatch.dataset.color;
   paintBrushChoices();
+  paintShapeChoices();
 
   undoButton.addEventListener("click", undo); redoButton.addEventListener("click", redo); clearButton.addEventListener("click", clearPage);
+
+  // ---- My Art (owner brief, 2026-12-28) -----------------------------------
+  // The saved picture is the whole page as the child sees it: the chosen
+  // paper, the drawing multiplied over it (styles.css blends the bitmap
+  // multiply while a non-white paper is chosen), and every live sticker at
+  // its own place, size, turn and mirror. No single existing function paints
+  // all three -- snapshot() is the bitmap alone and the stickers are DOM
+  // objects -- so this composes them with the same geometry layoutSticker()
+  // uses and the same mirror-then-turn order as Stamping's drawStamp.
+  const paperImages = new Map();
+  function paperImage(id) {
+    const paper = paperById.get(id);
+    const match = paper && paper.background.match(/url\(([^)]+)\)/);
+    if (!match) return Promise.resolve(null);
+    const src = match[1].replace(/["']/g, "");
+    if (!paperImages.has(src)) {
+      paperImages.set(src, new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+        image.src = src;
+      }));
+    }
+    return paperImages.get(src);
+  }
+
+  // The solid and patterned papers are CSS on #blankPaper; the same fills
+  // land here as canvas calls, with the three patterns' own spacing from
+  // BLANK_PAPERS above.
+  function paintPaper(context, id, width, height) {
+    const paper = paperById.get(id) || paperById.get("white");
+    if (/^#[0-9a-f]{6}$/i.test(paper.background)) {
+      context.fillStyle = paper.background;
+      context.fillRect(0, 0, width, height);
+      return;
+    }
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+    if (id === "lines") {
+      context.fillStyle = "rgba(96,67,155,.22)";
+      for (let y = 34; y < height; y += 40) context.fillRect(0, y, width, 3);
+    } else if (id === "grid") {
+      context.fillStyle = "rgba(96,67,155,.18)";
+      for (let y = 0; y < height; y += 38) context.fillRect(0, y, width, 2.5);
+      for (let x = 0; x < width; x += 38) context.fillRect(x, 0, 2.5, height);
+    } else if (id === "dots") {
+      context.fillStyle = "rgba(96,67,155,.3)";
+      for (let y = 24; y < height; y += 40) {
+        for (let x = 24; x < width; x += 40) {
+          context.beginPath();
+          context.arc(x, y, 3.2, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+    }
+  }
+
+  function readyImage(image) {
+    return image && image.complete && image.naturalWidth ? image : null;
+  }
+
+  function loadImageAgain(src) {
+    return new Promise((resolve) => {
+      const fresh = new Image();
+      fresh.onload = () => resolve(fresh);
+      fresh.onerror = () => resolve(null);
+      fresh.src = src;
+    });
+  }
+
+  async function paintSticker(context, sticker, element) {
+    const width = Math.min(canvas.width, canvas.height) * stickerShare(sticker) * (sticker.scale || 1);
+    let height = width;
+    let source = null;
+    if (sticker.kind === "tile") {
+      // The shared tile pictures (sticker-kit.js) are canvases, so a page
+      // that draws them can still be saved.
+      source = tileArt ? tileArt.canvas(sticker.value) : null;
+    } else if (sticker.kind === "shape") {
+      const shape = shapeById.get(sticker.value);
+      const box = shape ? shapeBox(shape) : null;
+      if (box) height = width * box.height / box.width;
+      const live = element && element.querySelector("img");
+      source = readyImage(live) || await loadImageAgain(shapeUrl(sticker.value, sticker.color));
+    } else {
+      const live = element && element.querySelector("img");
+      const cached = stampImages.get(`${sticker.theme}-${sticker.value}`);
+      source = readyImage(live) || readyImage(cached)
+        || await loadImageAgain(`./assets/blank-stamps/${sticker.theme}-${sticker.value}.webp`);
+      if (source && source.naturalWidth) height = width * source.naturalHeight / source.naturalWidth;
+    }
+    if (!source) return;
+    // Mirror first, then turn -- the same order as the sticker's CSS and
+    // Stamping's drawStamp (sticker-kit.js), so what is shown is saved.
+    context.save();
+    context.translate(sticker.x * canvas.width, sticker.y * canvas.height);
+    context.rotate((sticker.rot || 0) * Math.PI / 180);
+    if (sticker.flip) context.scale(-1, 1);
+    context.drawImage(source, -width / 2, -height / 2, width, height);
+    context.restore();
+  }
+
+  // Compose the page as one picture (paper + ink + stickers), frozen at the
+  // moment of the call. saveToArt() saves it to My Art; the Art Show borrows
+  // it to hang the child's page on the show wall.
+  async function composePage() {
+    // Freeze the page at this tap -- the bitmap into a canvas at once, the
+    // stickers' state and their live <img> pictures with it -- so nothing
+    // drawn while a paper's picture decodes can change the saved page.
+    const shot = document.createElement("canvas");
+    shot.width = canvas.width;
+    shot.height = canvas.height;
+    shot.getContext("2d").drawImage(canvas, 0, 0);
+    const frozen = stickers.map((sticker) => ({ sticker: { ...sticker }, element: stickerElements.get(sticker.id) || null }));
+    const frozenPaper = paperId;
+    const compose = document.createElement("canvas");
+    compose.width = canvas.width;
+    compose.height = canvas.height;
+    const context = compose.getContext("2d");
+    paintPaper(context, frozenPaper, compose.width, compose.height);
+    const picture = await paperImage(frozenPaper);
+    if (picture) {
+      // The picture papers cover the page, centred (BLANK_PAPERS'
+      // "center / cover").
+      const scale = Math.max(compose.width / picture.naturalWidth, compose.height / picture.naturalHeight);
+      context.drawImage(picture, (compose.width - picture.naturalWidth * scale) / 2,
+        (compose.height - picture.naturalHeight * scale) / 2,
+        picture.naturalWidth * scale, picture.naturalHeight * scale);
+    }
+    if (frozenPaper !== "white") context.globalCompositeOperation = "multiply";
+    context.drawImage(shot, 0, 0);
+    context.globalCompositeOperation = "source-over";
+    for (const item of frozen) await paintSticker(context, item.sticker, item.element);
+    return compose;
+  }
+
+  async function saveToArt(meta) {
+    if (!window.cgArtAlbum) return null;
+    // The Art Show names its own pictures; a tap on the toolbar button keeps
+    // the ordinary title. The album shows its own toast and returns the
+    // result.
+    const details = meta || (showSlotActive ? { mode: "blank", title: "my art show picture" } : { mode: "blank", title: "my blank page" });
+    const theme = showSlotActive ? showTheme : "";
+    const result = await window.cgArtAlbum.save(await composePage(), details);
+    if (theme && theme === showTheme && result && result.kept !== undefined && (result.ok || result.kept === "full")) {
+      showKept = true;
+      saveState();
+    }
+    return result;
+  }
+
+  const artSaveButton = document.querySelector("#blankArtSave");
+  if (artSaveButton) artSaveButton.addEventListener("click", () => saveToArt());
   const rotateStickerButton = document.querySelector("#blankStickerRotate");
   const flipStickerButton = document.querySelector("#blankStickerFlip");
   if (rotateStickerButton && holdTurn) {
@@ -1480,54 +1919,81 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
   // (2026-12-03): warming all 288 when the app opened made every mode's first screen wait
   // for Blank Page's art. stickerHeight() already copes with a picture still arriving.
   let stickersWarmed = false;
-  function openBlankPage() {
+  function openBlankPage(label) {
     if (!stickersWarmed) {
       stickersWarmed = true;
       Object.entries(THEMED_STAMPS).forEach(([theme, names]) => names.forEach((name) => imageForStamp(theme, name)));
     }
     if (window.stopMenuMusic) window.stopMenuMusic();
     document.querySelector("#galleryScreen").hidden = true; screen.hidden = false;
-    let savedImage = null;
-    let savedStickers = [];
-    let savedSize = null;
+    let parsed = null;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        if (saved.startsWith("data:")) savedImage = saved; // a page saved before stickers existed
-        else {
-          try {
-            const parsed = JSON.parse(saved);
-            if (parsed && typeof parsed.image === "string") savedImage = parsed.image;
-            if (parsed && Array.isArray(parsed.stickers)) savedStickers = parsed.stickers;
-            if (parsed && Number.isFinite(parsed.w) && Number.isFinite(parsed.h)) savedSize = { w: parsed.w, h: parsed.h };
-          } catch (_) {}
-        }
-      }
+      if (saved && saved.startsWith("data:")) parsed = { image: saved }; // a page saved before stickers existed
+      else if (saved) parsed = JSON.parse(saved);
     } catch (_) {}
-    undoStack = []; redoStack = []; historyBusy = false; updateHistoryButtons(); disarmClear(); setTool("brush"); speak("blank.open");
+    if (freePage) { parsed = freePage; freePage = null; } // left from inside the show
+    setTool("brush");
+    if (!speakLabel(label)) speak("blank.open");
+    loadPage(parsed);
+  }
+
+  // One page load, whichever slot it comes from. Nothing may be drawn or saved
+  // until the picture is in, and a page that has been replaced while its
+  // picture was decoding never lands.
+  function loadPage(parsed) {
+    const ticket = ++pageLoadSeq;
+    const page = parsed && typeof parsed === "object" ? parsed : {};
+    const image = typeof page.image === "string" ? page.image : null;
+    // A page saved before papers existed (or an unknown id) is white, and one
+    // saved before the ink record existed simply has none yet.
+    const savedStickers = JSON.stringify(Array.isArray(page.stickers) ? page.stickers : []);
+    drawing = false; undoStack = []; redoStack = []; historyBusy = Boolean(image); pageLoading = Boolean(image);
+    updateHistoryButtons(); disarmClear();
+    applyPaper(typeof page.paper === "string" && paperById.has(page.paper) ? page.paper : "white");
+    pageStats = freshStats(page.stats);
     replaceStickerState([]);
-    if (!savedImage) {
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    if (!image) {
       fitEmptyPaperToScreen();
-      setStickers(JSON.stringify(savedStickers));
-      return;
+      setStickers(savedStickers);
+      pageReady = Promise.resolve();
+      return pageReady;
     }
     // The saved page comes back in its own shape. Its stickers are laid out
     // once that shape is known, so keep-on-page never measures the wrong paper.
-    if (savedSize && setPaperShape(savedSize.w, savedSize.h)) {
-      restore(savedImage);
-      setStickers(JSON.stringify(savedStickers));
-      return;
-    }
-    historyBusy = true; updateHistoryButtons();
-    restore(savedImage).then(() => {
-      sizeFrameToPaper();
-      setStickers(JSON.stringify(savedStickers));
-      historyBusy = false; updateHistoryButtons();
+    if (Number.isFinite(page.w) && Number.isFinite(page.h)) setPaperShape(page.w, page.h);
+    pageReady = new Promise((resolve) => {
+      const picture = new Image();
+      const finish = (loaded) => {
+        if (ticket === pageLoadSeq) {
+          if (loaded) {
+            setPaperShape(picture.naturalWidth, picture.naturalHeight);
+            context.fillStyle = "#fff";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+          }
+          sizeFrameToPaper();
+          setStickers(savedStickers);
+          historyBusy = false; pageLoading = false; updateHistoryButtons();
+        }
+        resolve();
+      };
+      picture.onload = () => finish(true);
+      picture.onerror = () => finish(false);
+      picture.src = image;
     });
+    return pageReady;
   }
 
   function closeBlankPage() {
+    // Closing from inside the Art Show saves the show page under its own key.
+    // The free page is untouched in storage, and freePage hands it back on the
+    // next opening even if the browser refused to store it.
     saveState();
+    showSlotActive = false;
+    pageLoadSeq += 1; pageLoading = false; historyBusy = false;
     disarmClear(); drawing = false; stickerGesture = null; stickerPointers.clear(); screen.hidden = true; if (window.showColoringGallery) window.showColoringGallery();
   }
 
@@ -1547,5 +2013,112 @@ if (typeof window !== "undefined" && window) window.cgMagicBrushKit = cgMagicBru
     fitCanvasToPage.timer = window.setTimeout(refitPaper, 160);
   });
   window.addEventListener("keydown", (event) => { if (event.key === "Escape" && !screen.hidden) closeBlankPage(); });
+
+  // ---- The Art Show's own page (owner brief, 2026-12-28) -------------------
+  // The show runs inside Blank Page and never touches the child's free page:
+  // its picture has its own saved page. One picture per theme is resumed; when
+  // another theme (or a fresh start) needs the page, a picture that is not in
+  // My Art yet goes there first, so no picture is ever dropped.
+  function readShowPage() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SHOW_KEY));
+      return parsed && typeof parsed.image === "string" ? parsed : null;
+    } catch (_) { return null; }
+  }
+
+  async function enterShowPage(theme, fresh) {
+    if (screen.hidden) return false;
+    await pageReady;
+    if (showSlotActive && showTheme === theme.id && !fresh) return false;
+    let waiting = null;
+    if (!showSlotActive) {
+      saveState();
+      freePage = pagePayload();
+      waiting = readShowPage();
+      showSlotActive = true;
+      showTheme = (waiting && waiting.theme) || theme.id;
+      showKept = !waiting || waiting.kept === true;
+      await loadPage(waiting);
+    }
+    if (waiting && waiting.theme === theme.id && !fresh) return false;
+    if (!showKept && !pageIsEmpty()) await saveToArt();
+    showTheme = theme.id;
+    showKept = true;
+    await loadPage(null);
+    saveState();
+    return true;   // a fresh page: the show paints its opening scene on it
+  }
+
+  async function leaveShowPage() {
+    if (!showSlotActive) return;
+    await pageReady;
+    saveState();
+    showSlotActive = false;
+    const page = freePage;
+    freePage = null;
+    await loadPage(page);
+  }
+
+  // The show's guided helpers (owner brief, 2026-12-29) on the live page.
+
+  // Paint straight onto the page bitmap and save: the scene is the state
+  // BEFORE her first step, so it never becomes an undo entry.
+  function paintShowScene(paint) {
+    paint(context, canvas.width, canvas.height);
+    saveState();
+  }
+
+  // One tap on a guide choice lands that sticker at its own spot -- feet on
+  // the ground line for a base spot, centred at a flying spot -- placed the
+  // way the Stickers tool places one, as one undo step, then quiet again.
+  function placeShowSticker(stamp, spot) {
+    const width = Math.min(canvas.width, canvas.height) * DEFAULT_STAMP_SHARE * (spot.scale || 1);
+    const height = width * stamp.ratio;
+    const before = captureState();
+    selectedStamp = { kind: "image", theme: stamp.theme, value: stamp.value };
+    placeSticker({ x: spot.x * canvas.width, y: spot.base !== undefined ? spot.base * canvas.height - height / 2 : spot.y * canvas.height }, before);
+    // placeSticker lands at scale 1; the spot's own size is set here and
+    // saved with the same step.
+    const sticker = stickers[stickers.length - 1];
+    const element = sticker && stickerElements.get(sticker.id);
+    if (sticker && element) {
+      sticker.scale = clampScale(spot.scale || 1);
+      layoutSticker(element, sticker);
+      saveState();
+    }
+    selectSticker(null);
+  }
+
+  // The guided steps draw with a magic brush from the first touch: nothing
+  // she does is ever ignored, even before Step 3 says "magic".
+  function setShowBrush(brushId) {
+    if (magicBrushById.has(brushId)) selectedMagic = brushId;
+    setTool("magic");
+    if (magicTray) magicTray.hidden = true;
+  }
+
+  // The guide bar and the ordinary tools swap: the paper is sized again so
+  // the page keeps as much room as it can.
+  function refitShowPaper() {
+    if (!drawing && !historyBusy) fitCanvasToPage();
+  }
+
+  // The door blank-competition.js uses.
+  window.cgBlankShowKit = {
+    enter: enterShowPage,
+    leave: leaveShowPage,
+    active: () => showSlotActive,
+    kept: () => showKept,
+    compose: composePage,
+    saveToArt,
+    paintPaper,
+    paperImage,
+    scene: paintShowScene,
+    place: placeShowSticker,
+    guide: setShowBrush,
+    refit: refitShowPaper,
+    drawMagicPreview
+  };
+
   window.openBlankPage = openBlankPage;
 })();

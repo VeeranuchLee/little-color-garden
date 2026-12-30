@@ -143,6 +143,7 @@
   // app.js's helpers are global function declarations; resolve them through
   // window so this IIFE's own names cannot shadow them mid-initialisation.
   const speak = typeof window.speak === "function" ? window.speak : () => {};
+  const speakLabel = window.speakLabel || (() => false);
   const pop = typeof window.tinyPop === "function" ? window.tinyPop : () => {};
   const stopMusic = typeof window.stopMenuMusic === "function" ? window.stopMenuMusic : () => {};
 
@@ -770,17 +771,17 @@
     disarmClear();
     modeMenu.hidden = false;
     document.body.style.background = "#6f52d6";
-    speak("pixel.mode-menu");
+    if (!window.speakModeTitle || !window.speakModeTitle()) speak("pixel.mode-menu");
   }
 
-  function showPixelGallery() {
+  function showPixelGallery(label) {
     hideAllPixelScreens();
     disarmClear();
     saveBoard();
     galleryScreen.hidden = false;
     document.body.style.background = "#f2a0b8";
     refreshBadges();
-    speak("pixel.pick-card");
+    if (!speakLabel(label)) speak("pixel.pick-card");
   }
 
   function openBoard(card) {
@@ -959,7 +960,7 @@
         }
         levelsRow.querySelectorAll(".px-level").forEach((item) => item.classList.toggle("is-selected", item === button));
         pop(430 + level.dots * 110, 0.07);
-        speak(`pixel.level.${level.id}`);
+        if (!speakLabel(level.label)) speak(`pixel.level.${level.id}`);
       });
       levelsRow.appendChild(button);
     });
@@ -975,13 +976,13 @@
   // The menu's Pixel button opens the pixel gallery. app.js owns the menu, so
   // the door is exposed the way this app exposes `speak` and `tinyPop` -- a
   // top-level function on `window` the other script picks up if it is there.
-  window.openPixelGallery = () => {
+  window.openPixelGallery = (label) => {
     // The music button lives on the coloring gallery header, which this hides,
     // so a bed left playing here has no off switch anywhere on screen. Opening
     // a coloring page already stops it; this is the same door.
     stopMusic();
     modeMenu.hidden = true;
-    showPixelGallery();
+    showPixelGallery(label);
     pop(520, 0.06);
   };
 
@@ -1044,6 +1045,31 @@
       celebrate("pixel.finish-praise");
     }
   });
+  // My Art (owner brief, 2026-12-28): the board as the child sees it, minus
+  // the tile-drop animation -- the same renderer and the same options
+  // renderBoard() uses, drawn still onto a fresh canvas. No existing call
+  // draws the live board as a standalone picture (renderStill() is the
+  // gallery card's plain board, without pockets or guide), so the small
+  // still renderer lives here.
+  async function saveToArt() {
+    if (!window.cgArtAlbum) return;
+    const still = document.createElement("canvas");
+    still.width = boardCanvas.width;
+    still.height = boardCanvas.height;
+    const context = still.getContext("2d");
+    context.fillStyle = "#fbf7ee";
+    context.fillRect(0, 0, still.width, still.height);
+    drawBoard(context, CELL, grid, {
+      pockets: true,
+      outline: outlineGrid,
+      closedOutside: levelId === "easy" && outlineGrid !== null,
+      judge: true
+    });
+    const title = activeCard ? activeCard.name : "the free pixel board";
+    await window.cgArtAlbum.save(still, { mode: "pixel", title });
+  }
+  const artSaveButton = document.querySelector("#pixelArtSave");
+  if (artSaveButton) artSaveButton.addEventListener("click", saveToArt);
   homeButton.addEventListener("click", showPixelGallery);
   galleryBackButton.addEventListener("click", showModeMenu);
   galleryVoiceButton.addEventListener("click", () => speak("pixel.gallery-directions"));

@@ -134,7 +134,9 @@
   window.cgStickerPacks = {
     space: ["ringed-planet", "smiling-star", "rocket", "crescent-moon", "blue-planet", "comet", "astronaut-helmet", "ufo", "sun", "constellation", "satellite", "telescope", "galaxy", "astronaut-boot", "lunar-rover"],
     princess: ["crown", "wand", "glass-slipper", "gown", "heart-tiara", "carriage", "royal-kitten", "rose-bouquet", "gem-heart", "mirror", "sceptre", "pearl-necklace", "hand-fan", "royal-pony", "teacup"],
+    royal: ["king-crown", "royal-robe", "king-tunic", "golden-belt", "royal-boots", "chain-of-office", "signet-ring", "royal-gloves", "royal-cape", "queen-crown", "queen-gown", "royal-slippers", "king", "queen", "prince", "little-princess", "royal-guard", "jester", "herald", "throne", "royal-orb", "crown-cushion", "royal-banner", "treasure-chest", "red-carpet", "royal-feast-table", "royal-letter", "royal-dog"],
     mermaid: ["tail", "seashell", "pearl-oyster", "seahorse", "coral", "starfish", "treasure-chest", "dolphin", "tropical-fish", "sea-crown", "trident", "hair-comb", "harp", "kelp", "anchor"],
+    friends: ["mermaid", "octopus", "seahorse", "reef-fish", "dolphin", "sea-turtle", "crab", "clownfish", "starfish", "pearl-clam", "penguin"],
     castle: ["rainbow-castle", "turret", "magic-door", "magic-key", "crystal-ball", "dragon", "unicorn", "potion", "spell-book", "crystal", "wizard-hat", "cauldron", "broom", "shield", "lantern"],
     animals: ["cat", "puppy", "bunny", "panda", "fox", "owl", "hamster", "turtle", "duck", "koala"],
     bugs: ["grasshopper", "firefly", "stag-beetle", "rhinoceros-beetle", "cricket", "luna-moth", "praying-mantis", "centipede", "pill-bug", "cicada", "lacewing", "stick-insect", "leaf-insect", "mayfly", "weevil"],

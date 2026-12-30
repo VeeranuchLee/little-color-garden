@@ -81,6 +81,7 @@
   // app.js's helpers are global function declarations; resolve them through
   // window so this IIFE's own names cannot shadow them mid-initialisation.
   const speak = typeof window.speak === "function" ? window.speak : () => {};
+  const speakLabel = window.speakLabel || (() => false);
   const pop = typeof window.tinyPop === "function" ? window.tinyPop : () => {};
   const stopMusic = typeof window.stopMenuMusic === "function" ? window.stopMenuMusic : () => {};
   const openPage = typeof window.openPage === "function" ? window.openPage : null;
@@ -151,6 +152,7 @@
       button.appendChild(name);
 
       button.addEventListener("click", () => {
+        speakLabel(group.label);
         if (group === currentGroup) return;
         pop(600, 0.05);
         showGroup(group);
@@ -164,13 +166,13 @@
   // The gallery cards are built on the first visit, not at start-up (2026-12-03), so
   // opening the app no longer fetches every mosaic sheet first.
   let built = false;
-  function showMosaicGallery() {
+  function showMosaicGallery(label) {
     if (!built) { built = true; buildTabs(); showGroup(currentGroup); }
     stopMusic();
     document.querySelector("#modeMenuScreen").hidden = true;
     screen.hidden = false;
     document.body.style.background = "#6fa4dc";
-    speak("mosaic.gallery");
+    if (!speakLabel(label)) speak("mosaic.gallery");
   }
 
   function backToMenu() {
@@ -196,8 +198,8 @@
   window.showMosaicGallery = showMosaicGallery;
   // For the check tools: the sheets, in gallery order, without a DOM.
   window.mosaicGroups = MOSAIC_GROUPS;
-  window.openMosaicGallery = () => {
-    showMosaicGallery();
+  window.openMosaicGallery = (label) => {
+    showMosaicGallery(label);
     pop(520, 0.06);
   };
 

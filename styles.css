@@ -136,6 +136,10 @@ button:disabled {
    The buttons here size their glyphs in font-size terms, so 1em keeps each
    drawing the exact box its emoji had. */
 .icon-svg { width: 1em; height: 1em; display: block; }
+/* Drawings without the class got no size in Safari: the finish star, Undo and
+   music looked like empty buttons on the iPad (found 2026-12-28). */
+button > svg,
+button > span > svg { width: 1em; height: 1em; display: block; }
 
 .sound-button {
   background: linear-gradient(145deg, #43d5ce, #20b6bb);
@@ -751,6 +755,7 @@ button:disabled {
 .primary-tools { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
 .primary-tool { min-width:0; min-height:58px; padding:5px 3px; border:0; border-radius:17px; background:#efeaff; color:#4c3e72; box-shadow:inset 0 -4px 0 rgba(74,57,119,.14); font:inherit; touch-action:manipulation; }
 .primary-tool span { display:block; font-size:24px; line-height:25px; }
+.primary-tool span > svg { margin:0 auto; }
 .primary-tool b { display:block; font-size:14px; line-height:20px; }
 .primary-tool.is-selected { background:#ffe66d; box-shadow:inset 0 -4px 0 #e1b835,0 0 0 3px #fff; }
 .primary-tool:disabled { opacity:.42; }
@@ -1684,6 +1689,223 @@ button:disabled {
 .blank-brush-tray .brush-size-dot { display: block; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(75,48,121,.35); }
 .blank-tray-gap { flex: 0 0 3px; align-self: stretch; margin: 8px 3px; border-radius: 2px; background: rgba(96,67,155,.25); }
 
+/* Papers (owner idea, 2026-11-15): the chosen paper is a layer directly behind
+   the bitmap, never pixels inside it. The canvas keeps its opaque white self
+   and the eraser keeps painting white; while a non-white paper is chosen the
+   canvas blends multiply, so white paper shows the background through and the
+   drawing sits on it like felt-tip on printed paper -- erasing uncovers the
+   paper again. `isolation` keeps the blend inside the paper frame. A plain
+   white page carries no blend mode at all: today's exact look. */
+.blank-paper-button { min-width: 64px; min-height: 64px; background: linear-gradient(145deg, #8fe2b6, #43bd8a); }
+.blank-paper { position: absolute; inset: 0; z-index: 0; background: #fff; }
+.blank-screen .paper-frame > #blankCanvas { position: relative; z-index: 1; }
+.blank-screen .paper-frame.is-on-paper { isolation: isolate; }
+.blank-screen .paper-frame.is-on-paper > #blankCanvas { mix-blend-mode: multiply; }
+/* The paper tray shares the choice strip with the sticker picker: one row of
+   at-least-72px thumbnails above the tools, scrolling sideways inside itself
+   (wholeItemTray adds the "more" cue), never over the Back button and never
+   pushing the page to scroll. */
+.blank-paper-tray { position: absolute; z-index: 13; right: 8px; bottom: calc(100% + 5px); left: 8px; display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 8px 7px; border: 3px solid rgba(255,255,255,.96); border-radius: 20px; background: rgba(245,239,255,.97); box-shadow: 0 -6px 22px rgba(64,77,117,.18); scrollbar-width: thin; }
+.blank-paper-tray[hidden] { display: none; }
+.blank-paper-choice { flex: 0 0 76px; width: 76px; height: 76px; border: 3px solid rgba(96,67,155,.35); border-radius: 16px; box-shadow: 0 4px 0 rgba(75,48,121,.18); }
+.blank-paper-choice.is-selected { outline: 5px solid #ffe26a; outline-offset: 1px; }
+
+/* ==========================================================================
+   The Art Show (owner brief, 2026-12-29: "art show still too hard for users")
+   — a picture show beside free drawing, adapted from the Nail Salon show. One
+   tile in the Blank Page tool strip opens the picker of six picture cards
+   directly; the free page is never touched (the show keeps its own page in
+   its own storage key). While a show picture is being made, ONE guide bar
+   takes the place of the whole tool area. Luma and Pip speak in bubbles only
+   — this app has no recorded lines for them — so nothing here speaks.
+   Controls are at least 64px (the guide bar's picture buttons at least 96px),
+   text at least 18px, and nothing sets touch-action: the show is all taps, so
+   the app's tap-zoom rules are untouched. No emoji anywhere.
+   ========================================================================== */
+.blank-show-entry > span:first-child { display: grid; place-items: center; }
+.blank-show-entry img { display: block; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(75,48,121,.25); object-fit: cover; background: #ffe9f4; }
+
+/* The guided page: while the bar is up (class is-guided on #blankScreen) the
+   ordinary tools, the palette and the header's voice, clear, paper and redo
+   buttons are hidden; Back, Undo, Save to My Art and the sticker turn/flip
+   buttons remain. */
+.blank-screen { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "tools" "goals" "canvas" "studio" "palette"; }
+.blank-screen.is-guided > .studio-tools,
+.blank-screen.is-guided > #blankPalette,
+.blank-screen.is-guided #blankVoice,
+.blank-screen.is-guided #blankRedo,
+.blank-screen.is-guided #blankClear,
+.blank-screen.is-guided #blankPaperButton { display: none; }
+/* Step 3: a finger that starts on a sticker still draws. */
+.blank-screen.is-magic .blank-sticker { pointer-events: none; }
+/* "More tools": the ordinary strip and palette come back, without the eraser,
+   the paper chooser and clear — they would rub out the scene — and with a
+   Simple button that brings the guide bar back. */
+.blank-screen.is-more [data-blank-tool="eraser"],
+.blank-screen.is-more #blankClear,
+.blank-screen.is-more #blankPaperButton,
+.blank-screen.is-more #blankVoice,
+.blank-screen.is-more #blankRedo { display: none; }
+.blank-show-simple { display: none; }
+.blank-screen.is-more .blank-show-simple { display: grid; place-content: center; justify-items: center; gap: 3px; padding: 8px 4px; }
+.blank-show-simple img { display: block; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(75,48,121,.25); object-fit: cover; background: #ffe9f4; }
+
+/* The guide bar: Luma's portrait and one short line, four big picture
+   buttons, three progress dots and one big green button — about 130px tall in
+   landscape; in portrait the four pictures sit in a row under the line. */
+.blank-show-goal { grid-area: goals; display: grid; align-content: center; padding: 4px 8px; }
+.blank-show-goal[hidden] { display: none; }
+.blank-show-guide { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ask side" "choices choices"; gap: 5px 10px; align-items: center; }
+.blank-show-guide .blank-show-luma { grid-area: ask; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
+.blank-show-guide .blank-show-portrait { width: 56px; height: 56px; border-width: 3px; }
+.blank-show-guide .blank-show-bubble { padding: 7px 10px; border-radius: 14px; font-size: 18px; }
+.blank-show-guide .blank-show-bubble::before { display: none; }
+.blank-show-guide-choices { grid-area: choices; display: flex; gap: 10px; justify-content: center; }
+.blank-show-choice {
+  flex: 0 1 106px; min-width: 96px; min-height: 96px;
+  display: grid; place-items: center; padding: 6px;
+  border: 3px solid #fff; border-radius: 18px;
+  background: linear-gradient(#fff, #f4ebff);
+  box-shadow: 0 4px 0 rgba(75,48,121,.18);
+}
+.blank-show-choice.is-selected { outline: 5px solid #ffe26a; outline-offset: 1px; background: #fff8c8; }
+.blank-show-choice img { display: block; max-width: 82px; max-height: 78px; object-fit: contain; }
+.blank-show-choice canvas { display: block; width: 96px; height: 48px; }
+.blank-show-guide-side { grid-area: side; display: grid; gap: 5px; justify-items: center; align-content: center; }
+.blank-show-guide-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.blank-show-guide-back { min-width: 64px; min-height: 64px; border-color: #fff; background: #fff; color: #60439b; }
+.blank-show-guide-dots { display: flex; gap: 6px; }
+.blank-show-dot { width: 12px; height: 12px; border-radius: 50%; background: #d9cdf2; border: 2px solid #fff; }
+.blank-show-dot.is-on { background: #6a48d6; }
+.blank-show-guide-more { min-width: 64px; min-height: 64px; padding: 6px 14px; border: 3px solid #fff; border-radius: 16px; background: rgba(255,255,255,.72); color: #60439b; font: 700 18px/1.15 system-ui, sans-serif; box-shadow: 0 3px 0 rgba(75,48,121,.14); }
+.blank-show-next { padding: 10px 22px; white-space: nowrap; }
+@media (orientation: landscape) {
+  .blank-show-guide { grid-template-columns: minmax(150px, 1fr) auto auto; grid-template-areas: "ask choices side"; min-height: 128px; }
+}
+
+/* The show's own screens. */
+.blank-show-screen {
+  position: relative; overflow: hidden auto;
+  display: grid; grid-template-rows: auto 1fr; gap: 0;
+  padding: max(14px, env(safe-area-inset-top)) clamp(10px, 3vw, 26px) max(20px, env(safe-area-inset-bottom));
+  background-color: #f7bfce;
+  background-image:
+    radial-gradient(circle at 15% 12%, rgba(255,255,255,.5) 0 3px, transparent 4px),
+    radial-gradient(circle at 80% 8%, rgba(255,255,255,.6) 0 4px, transparent 5px),
+    linear-gradient(rgba(255,240,250,.12), rgba(255,240,250,.12)),
+    url("./assets/blank-competition/stage-portrait.webp");
+  background-repeat: no-repeat; background-size: auto, auto, cover, cover; background-position: 0 0, 0 0, center, center bottom;
+}
+@media (orientation: landscape) {
+  .blank-show-screen {
+    background-image:
+      radial-gradient(circle at 15% 12%, rgba(255,255,255,.5) 0 3px, transparent 4px),
+      radial-gradient(circle at 80% 8%, rgba(255,255,255,.6) 0 4px, transparent 5px),
+      linear-gradient(rgba(255,240,250,.12), rgba(255,240,250,.12)),
+      url("./assets/blank-competition/stage-landscape.webp");
+  }
+}
+.blank-show-header { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; gap: 10px; width: min(960px, 100%); margin: 0 auto 10px; }
+.blank-show-header h1 { margin: 0; justify-self: center; padding: 8px 26px; border-radius: 999px; background: rgba(255,255,255,.94); box-shadow: 0 5px 0 rgba(150,70,110,.22); font-size: clamp(22px, 4vw, 30px); line-height: 1.2; color: #60439b; text-align: center; outline: none; }
+.blank-show-header .blank-show-back { justify-self: start; border-color: #fff; background: #fff; color: #60439b; }
+.blank-show-body { display: grid; gap: 14px; align-content: start; width: min(960px, 100%); margin: 0 auto; }
+
+.blank-show-button {
+  min-width: 64px; min-height: 64px; padding: 10px 20px;
+  border: 4px solid rgba(255,255,255,.9); border-radius: 22px;
+  background: linear-gradient(145deg, #8f6ff0, #6a48d6);
+  color: #fff; font: 800 19px/1.15 system-ui, sans-serif;
+  box-shadow: 0 6px 0 rgba(58,36,118,.4);
+}
+.blank-show-button.primary { background: linear-gradient(145deg, #3fc774, #1f9a50); color: #fff; text-shadow: 0 1px 2px rgba(20,90,50,.55); }
+.blank-show-button:disabled { background: rgba(255,255,255,.5); color: #4c3e72; box-shadow: none; }
+.blank-show-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+.blank-show-luma { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; width: 100%; }
+.blank-show-portrait { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 4px solid #fff; background: #ffe9f4; box-shadow: 0 4px 0 rgba(58,36,118,.35); display: grid; place-items: center; }
+.blank-show-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.blank-show-bubble {
+  position: relative; margin: 0; padding: 12px 16px;
+  background: #fff; color: #4c3e72; border-radius: 18px;
+  font-size: 19px; line-height: 1.35; font-weight: 600;
+  box-shadow: 0 5px 0 rgba(58,36,118,.25);
+}
+.blank-show-bubble::before { content: ""; position: absolute; left: -10px; top: 50%; width: 16px; height: 16px; background: #fff; border-radius: 3px; transform: translateY(-50%) rotate(45deg); }
+
+/* Luma as a button: tap her to hear the line again; the speaker says so. */
+button.blank-show-luma { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; min-height: 64px; }
+.blank-show-bubble { display: block; }
+.blank-show-speaker { position: absolute; left: 40px; bottom: -4px; z-index: 1; width: 32px; height: 32px; padding: 5px; border-radius: 50%; border: 3px solid #fff; background: #6a48d6; color: #fff; display: grid; place-items: center; }
+.blank-show-speaker svg { width: 100%; height: 100%; }
+.blank-show-guide .blank-show-speaker { left: 34px; }
+
+/* Today's picture: the theme, big, before anything has to be done. */
+.blank-show-announcement { display: grid; gap: 20px; justify-items: center; align-items: center; width: 100%; padding: 6px 0; }
+.blank-show-announce { display: grid; justify-items: center; gap: 12px; padding: 16px 16px 18px; border: 5px solid #fff; border-radius: 30px; background: linear-gradient(#fff, #f2ecff); box-shadow: 0 8px 0 rgba(58,36,118,.35); }
+.blank-show-announce-cover { display: block; width: min(380px, 60vw, 48vh); aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
+.blank-show-announce-name { font-size: 30px; line-height: 1.15; color: #4c3e72; text-align: center; }
+.blank-show-announce-words { display: grid; gap: 22px; justify-items: center; width: min(560px, 100%); }
+.blank-show-announce-words .blank-show-bubble { font-size: 22px; }
+.blank-show-go { min-height: 84px; padding: 14px 40px; font-size: 28px; }
+@media (orientation: landscape) { .blank-show-announcement { grid-template-columns: auto minmax(0, 1fr); } }
+
+/* The picker: Luma asks, and Pip is there. */
+.blank-show-ask { grid-template-columns: 64px minmax(0, 1fr) 64px; }
+.blank-show-ask .blank-show-pip-face { width: 64px; height: 64px; }
+
+/* Theme cards: a pastel cover, the emblem friend, the name, the trophy mark. */
+.blank-show-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+@media (orientation: landscape) { .blank-show-themes { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.blank-show-theme { display: grid; justify-items: center; gap: 6px; padding: 10px 8px 12px; border: 4px solid rgba(255,255,255,.9); border-radius: 22px; background: linear-gradient(#fff, #f2ecff); box-shadow: 0 6px 0 rgba(58,36,118,.35); min-height: 64px; }
+.blank-show-cover { display: block; width: 100%; max-width: 168px; aspect-ratio: 1; object-fit: cover; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 3px 0 rgba(75,48,121,.18); }
+.blank-show-theme strong { font-size: 18px; line-height: 1.2; color: #4c3e72; text-align: center; }
+
+/* The reveal: two pictures side by side, Pip's behind his curtain. */
+.blank-show-contenders { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.blank-show-contender { position: relative; display: grid; gap: 8px; justify-items: center; padding: 10px; border: 4px solid rgba(255,255,255,.9); border-radius: 22px; background: rgba(255,255,255,.94); box-shadow: 0 6px 0 rgba(58,36,118,.3); }
+.blank-show-contender-name { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; font-size: 19px; color: #4c3e72; }
+.blank-show-pip-face { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(75,48,121,.25); }
+.blank-show-picture { display: block; width: 100%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 4px 0 rgba(75,48,121,.16); background: #fff; }
+.blank-show-curtain {
+  position: absolute; inset: 0; z-index: 5;
+  display: grid; place-items: center;
+  border: none; border-radius: 18px;
+  font: 800 20px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(70,45,130,.4);
+  background: repeating-linear-gradient(90deg, #b04fd6 0 26px, #8f3fc0 26px 52px, #d18ff0 52px 78px);
+  box-shadow: inset 0 0 0 5px rgba(255,255,255,.5);
+}
+.blank-show-curtain.opening { animation: blankShowCurtain .5s ease forwards; }
+@keyframes blankShowCurtain { to { transform: scaleY(.06); opacity: 0; } }
+.blank-show-clap { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 18px 4px 6px; border-radius: 999px; background: rgba(255,255,255,.94); font-size: 19px; font-weight: 700; color: #60439b; }
+.blank-show-reveal-footer { display: grid; gap: 12px; justify-items: center; }
+
+@media (orientation: landscape) {
+  .blank-show-reveal-footer { grid-template-columns: auto auto; justify-content: center; align-items: center; }
+  .blank-show-reveal-footer .blank-show-luma { grid-column: 1 / -1; }
+}
+
+/* The trophies and the shelf. */
+.blank-show-prize-stand { display: grid; justify-items: center; gap: 8px; min-width: 140px; min-height: 64px; padding: 12px; border-radius: 20px; background: rgba(255,255,255,.94); border: 4px solid #fff; box-shadow: 0 6px 0 rgba(58,36,118,.3); }
+.blank-show-prize-stand strong { font-size: 18px; color: #4c3e72; }
+.blank-show-cup { position: relative; width: 74px; height: 74px; display: grid; place-items: center; color: #cfc2f2; background: rgba(255,255,255,.55); border-radius: 50%; border: 4px solid #fff; }
+.blank-show-cup svg { width: 46px; height: 46px; }
+.blank-show-cup.earned { color: #b8860b; background: color-mix(in srgb, var(--trophy-colour, #f268a4) 22%, #ffd25a); }
+.blank-show-emblem { position: absolute; right: -6px; bottom: -6px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; background: #fff; box-shadow: 0 2px 0 rgba(75,48,121,.25); }
+.blank-show-emblem img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.blank-show-pearl { display: inline-block; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, #e9f1ff 40%, #b9cbe8 75%, #8fa7cc); box-shadow: 0 4px 0 rgba(58,36,118,.3), inset 0 -6px 10px rgba(120,140,180,.45); }
+.blank-show-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+@media (orientation: landscape) { .blank-show-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.blank-show-shelf-slot { display: grid; justify-items: center; gap: 8px; min-height: 64px; padding: 12px 10px; border: 4px solid rgba(255,255,255,.9); border-radius: 20px; background: rgba(255,255,255,.88); box-shadow: 0 5px 0 rgba(150,70,110,.2); }
+.blank-show-shelf-slot strong { font-size: 18px; color: #4c3e72; text-align: center; }
+.blank-show-shelf-slot:disabled { opacity: .75; }
+
+@media (max-width: 640px) {
+  .blank-show-contenders { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blank-show-curtain.opening { animation: none; }
+}
+
 /* ==========================================================================
    Pixel Mosaic mode — a pegboard-style tile toy (owner concept, 2026-08-27).
    A white recessed board with square pockets, puffy glossy tiles and a chunky
@@ -2287,4 +2509,267 @@ input, textarea, [contenteditable="true"] {
   border-radius: 50%;
   border: 3px solid #fff;
   background: var(--swatch);
+}
+
+/* ---- My Art (owner brief, 2026-12-28) ----------------------------------
+   The in-app album: one apricot door on the mode menu, one apricot "save to
+   My Art" tool in every mode, and a gallery of saved pictures with a viewer
+   and a two-tap delete. The screen fits 768x1024 and 1024x768 without
+   sideways scrolling; the grid scrolls only when a child has more pictures
+   than fit, which is the album's own nature. Every control is at least
+   64px (the shared 56px .cg-back is the one way-out button every screen
+   already uses, cg-back.css), every text is at least 18px, and nothing here
+   blocks a gesture or a pinch (INTERACTION-DIRECTION.md: html+body keep
+   touch-action: manipulation; no touch-action: none is added). */
+
+#modeMenuArt,
+#cbnArtSave,
+#stampArtSave,
+.tool-button--save-art,
+#artToastOpen {
+  background: linear-gradient(145deg, #ffb35c, #f2812d);
+  color: #fff;
+}
+
+.mode-menu-actions #modeMenuArt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 64px;
+  padding: 0 18px;
+  border-radius: 32px;
+  font-size: 28px;
+  white-space: nowrap;
+}
+#modeMenuArt b { font-size: 20px; }
+
+#cbnArtSave,
+#stampArtSave,
+.tool-button--save-art {
+  min-width: 64px;
+  min-height: 64px;
+}
+
+.art-album-heading { text-align: center; }
+
+.art-album-title {
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 44px);
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(63, 47, 122, .35);
+}
+
+.art-album-count {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffe9a8;
+}
+
+.art-album-status {
+  position: relative;
+  z-index: 1;
+  width: min(960px, 100%);
+  margin: 0 auto 12px;
+  min-height: 26px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(63, 47, 122, .35);
+}
+
+.art-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: clamp(14px, 2.2vw, 26px);
+  width: min(960px, 100%);
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.art-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 5px solid rgba(255, 255, 255, .96);
+  border-radius: clamp(18px, 2.6vw, 30px);
+  background: #fff;
+  box-shadow: var(--shadow);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.art-tile:active { transform: scale(.96); }
+
+.art-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.art-tile-note {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.art-empty {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  margin: 12vh auto 0;
+  padding: 26px 22px;
+  border: 4px solid #fff;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.art-viewer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: center;
+  gap: 12px;
+  width: min(960px, 100%);
+  margin: 0 auto;
+  padding-bottom: 12px;
+}
+
+/* These containers set their own display, so [hidden] needs saying here. */
+.art-viewer[hidden],
+.art-toast[hidden],
+.art-confirm[hidden] { display: none; }
+
+.art-viewer img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 62dvh;
+  border: 6px solid #fff;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.art-viewer-caption {
+  margin: 0;
+  min-height: 26px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(63, 47, 122, .35);
+}
+
+.art-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+#artAlbumDelete { background: linear-gradient(145deg, #ff9cca, #ef6cae); }
+
+.art-confirm {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(430px, calc(100% - 24px));
+  padding: 18px;
+  border: 4px solid #fff;
+  border-radius: 26px;
+  background: var(--cream);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.art-confirm p {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.art-confirm-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.art-confirm-buttons button {
+  min-width: 150px;
+  min-height: 64px;
+  border: 4px solid rgba(255, 255, 255, .86);
+  border-radius: 22px;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+}
+
+#artAlbumKeep { background: linear-gradient(145deg, #8fe2b6, #43bd8a); color: #fff; }
+#artAlbumRemove { background: linear-gradient(145deg, #ff8b61, #f06552); color: #fff; }
+
+/* The save toast: three seconds over whatever screen the child is on. */
+.art-toast {
+  position: fixed;
+  z-index: 1200;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 18px;
+  border: 4px solid #fff;
+  border-radius: 26px;
+  background: var(--cream);
+  box-shadow: var(--shadow);
+}
+
+.art-toast img {
+  display: block;
+  width: 84px;
+  height: 63px;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: cover;
+}
+
+.art-toast p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+#artToastOpen {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 20px;
+  border: 4px solid rgba(255, 255, 255, .86);
+  border-radius: 22px;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #c96a1d;
 }

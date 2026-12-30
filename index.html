@@ -53,6 +53,11 @@
             <button class="round-button sound-button music-off" id="modeMenuMusic" type="button" aria-label="Play music" aria-pressed="false">
               <span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg></span>
             </button>
+            <!-- My Art (owner brief, 2026-12-28): the album of pictures saved
+                 from every mode. The apricot door sits with Voice and Music. -->
+            <button class="round-button" id="modeMenuArt" type="button" aria-label="My Art: see the pictures you saved">
+              <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.2C10 5.6 7.2 5 3.2 5.2v12.6c4-.2 6.8.4 8.8 2 2-1.6 4.8-2.2 8.8-2V5.2C16.8 5 14 5.6 12 7.2z"/><path d="M12 7.2v12.6"/></svg></span><b>My Art</b>
+            </button>
           </div>
         </header>
 
@@ -132,6 +137,13 @@
           </button>
           <button class="tool-button tool-button--finish" id="finishButton" type="button" aria-label="Celebrate my picture">
             <span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.9 6.6 19.7l1-6.1L3.2 9.3l6.1-.9z" fill="currentColor"/></svg></span>
+          </button>
+          <!-- My Art (owner brief, 2026-12-28). One button serves both sheets
+               this screen hosts: a coloring page and a Mosaic sheet (a
+               mosaic opens through openPage with kind "mosaic"), and the
+               mode is read from the page at save time. -->
+          <button class="tool-button tool-button--save-art" id="coloringArtSave" type="button" aria-label="Save to My Art">
+            <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.2C10 5.6 7.2 5 3.2 5.2v12.6c4-.2 6.8.4 8.8 2 2-1.6 4.8-2.2 8.8-2V5.2C16.8 5 14 5.6 12 7.2z"/><path d="M12 7.2v12.6"/></svg></span>
           </button>
         </header>
 
@@ -223,6 +235,21 @@
             <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 3.6 13.2 10.8"/><path d="M9.9 8.7 15.3 14.1"/><path d="M10.9 9.7 6.9 13.7"/><path d="M12.6 11.4 8.6 15.4"/><path d="M14.3 13.1 10.3 17.1"/></svg></span>
             <i class="arm-ring" aria-hidden="true"></i>
           </button>
+          <!-- The paper chooser (owner idea, 2026-11-15: "Add backgrounds").
+               One more button in this row, not a seventh primary tool: it opens
+               a tray of papers that sit BEHIND the drawing (#blankPaper in the
+               paper frame). Choosing one is one undoable step, saved with the
+               page, and Clear resets it to white. -->
+          <button class="tool-button blank-paper-button" id="blankPaperButton" type="button" aria-label="Choose the paper">
+            <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.4 3.6h6.4l4 4v10.6"/><path d="M4.8 6.4h6.6l4 4v10.2H4.8z"/><path d="M11.4 6.6v3.8h3.8"/></svg></span>
+          </button>
+          <!-- My Art (owner brief, 2026-12-28): save the whole page -- the
+               chosen paper, the drawing and every sticker -- into the
+               in-app album. One more button in this row, like the paper
+               chooser, not a seventh primary tool. -->
+          <button class="tool-button tool-button--save-art" id="blankArtSave" type="button" aria-label="Save to My Art">
+            <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.2C10 5.6 7.2 5 3.2 5.2v12.6c4-.2 6.8.4 8.8 2 2-1.6 4.8-2.2 8.8-2V5.2C16.8 5 14 5.6 12 7.2z"/><path d="M12 7.2v12.6"/></svg></span>
+          </button>
           <!-- Turn and mirror the selected sticker (owner request 2026-10-25:
                "we may also need similar thing to sticker in coloring too"). -->
           <div id="blankStickerActions" class="blank-sticker-actions" role="group" aria-label="Turn or flip the sticker" hidden>
@@ -231,8 +258,22 @@
           </div>
         </header>
 
+        <!-- The Art Show's guide bar (blank-competition.js): while a show
+             picture is being made it replaces the whole tool area -- Luma, one
+             short line, four big picture buttons, three dots and one big green
+             button. A row of its own, so it never covers the drawing. Hidden
+             the rest of the time. -->
+        <aside id="blankShowGoal" class="blank-show-goal" aria-label="Art show guide" hidden></aside>
+
         <div class="canvas-stage">
           <div class="paper-frame">
+            <!-- The chosen paper (owner idea, 2026-11-15) sits directly behind
+                 the bitmap. The bitmap stays opaque white and the eraser still
+                 paints white; only while a non-white paper is chosen the canvas
+                 blends multiply, so its white pixels show the paper through and
+                 erasing uncovers the paper again. Changing the paper never
+                 touches the drawing or the stickers. -->
+            <div id="blankPaper" class="blank-paper" aria-hidden="true"></div>
             <canvas id="blankCanvas" width="724" height="1086" aria-label="Blank page. Pick a color, then draw."></canvas>
             <!-- Placed stickers live above the paper, not inside its bitmap, so
                  they stay draggable, resizable and deletable (owner brief,
@@ -246,6 +287,11 @@
         <div class="studio-tools" aria-label="Drawing tools">
           <p class="studio-message" id="blankMessage" aria-live="polite"></p>
           <div class="primary-tools blank-tools" role="group" aria-label="Choose a tool">
+            <!-- The Art Show's "Simple" button (owner brief, 2026-12-29): while
+                 the show's ordinary tools are out (class is-more on #blankScreen)
+                 it brings the three-step guide bar back. Hidden the rest of the
+                 time; never a drawing tool. -->
+            <button class="primary-tool blank-show-simple" id="blankShowSimple" type="button" aria-label="Back to the simple buttons"><span aria-hidden="true"><img src="./assets/blank-competition/judge-luma.webp" alt=""></span><b>Simple</b></button>
             <!-- Icon tiles (owner brief, 2026-10-28): one drawn style and weight
                  for all six -- rounded 2.4-weight strokes, pictures from the
                  shared icon set where one exists (pencil, star, sparkle) and
@@ -257,6 +303,13 @@
             <button class="primary-tool" data-blank-tool="stamp" type="button"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2c.7 6.2 3.8 9.3 10 10-6.2.7-9.3 3.8-10 10-.7-6.2-3.8-9.3-10-10 6.2-.7 9.3-3.8 10-10z" fill="currentColor"/></svg></span><b>Stickers</b></button>
             <button class="primary-tool" data-blank-tool="magic" type="button"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 20.2 12.8 11.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16.7 3.3l1 3.3 3.3 1-3.3 1-1 3.3-1-3.3-3.3-1 3.3-1z" fill="currentColor"/><circle cx="20.7" cy="14" r="1.4" fill="currentColor"/><circle cx="12" cy="5.2" r="1.4" fill="currentColor"/></svg></span><b>Magic</b></button>
             <button class="primary-tool" data-blank-tool="eraser" type="button"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 20.6 2.9 16.4a1.9 1.9 0 0 1 0-2.7l9.4-9.4a1.9 1.9 0 0 1 2.7 0l5.3 5.3a1.9 1.9 0 0 1 0 2.7l-8.5 8.3"/><path d="M21.4 20.6H7.1"/><path d="M5.6 11.2l7.3 7.3"/></svg></span><b>Eraser</b></button>
+            <!-- The Art Show (owner brief, 2026-12-28): an optional picture
+                 competition beside free drawing, run by Luma and Pip from the
+                 Nail Salon show. One more tile in this strip, not a drawing
+                 tool; a child who never taps it sees nothing else change.
+                 blank-competition.js owns it, and the show's picture lives in
+                 its own saved page, never over the free one. -->
+            <button class="primary-tool blank-show-entry" id="blankShowEntry" type="button" aria-label="Art show"><span aria-hidden="true"><img src="./assets/blank-competition/judge-luma.webp" alt=""></span><b>Art show</b></button>
           </div>
           <!-- The Brush picker (owner, 2026-11-02: "I don't see how to change brush
                size anywhere"; "many size of brush ... many styles of brush ...
@@ -275,10 +328,22 @@
             <div id="blankStampCategories" class="blank-category-tray" aria-label="Sticker categories"></div>
             <div id="blankStampTray" class="blank-stamp-tray" aria-label="Choose a sticker"></div>
           </div>
+          <!-- Paper choices (owner idea, 2026-11-15): plain white, six pastels,
+               three patterned papers and six picture papers. blank-page.js
+               fills the tray; choosing one closes it again. -->
+          <div id="blankPaperTray" class="blank-paper-tray" aria-label="Choose the paper" hidden></div>
         </div>
 
         <div id="blankPalette" class="color-palette" role="group" aria-label="Colors"></div>
       </section>
+
+      <!-- The Art Show (owner brief, 2026-12-28): the show's own screens --
+           the theme picker, the reveal with Pip's curtain and the trophy
+           shelf. blank-competition.js builds their contents; the drawing
+           itself happens on the ordinary Blank Page with the guide bar in
+           place of the tools. The characters are the Nail Salon's Luma and
+           Pip; their portraits are copied into assets/blank-competition/. -->
+      <section id="blankShowScreen" class="screen blank-show-screen" aria-label="Art show" hidden></section>
 
       <!-- Mosaic gallery, card 3 of the hub (owner decision, 2026-09-15).
            Choosing a sheet works exactly like Coloring's gallery; the board
@@ -332,6 +397,7 @@
               <i class="arm-ring" aria-hidden="true"></i>
             </button>
             <button id="cbnSave" class="round-button" type="button" aria-label="Save Color by Number picture"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.2"/><path d="M7.6 9.6 12 14l4.4-4.4"/><path d="M4.8 16.4v1.8a2.2 2.2 0 0 0 2.2 2.2h10a2.2 2.2 0 0 0 2.2-2.2v-1.8"/></svg></button>
+            <button id="cbnArtSave" class="round-button" type="button" aria-label="Save to My Art"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.2C10 5.6 7.2 5 3.2 5.2v12.6c4-.2 6.8.4 8.8 2 2-1.6 4.8-2.2 8.8-2V5.2C16.8 5 14 5.6 12 7.2z"/><path d="M12 7.2v12.6"/></svg></button>
           </div>
         </header>
         <div class="activity-board">
@@ -360,6 +426,7 @@
             <button id="stampUndo" class="round-button" type="button" aria-label="Undo last stamp action"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7L4 12l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12H14a5.5 5.5 0 0 1 0 11h-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button id="stampClear" class="round-button" type="button" aria-label="Clear all stamps"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 3.6 13.2 10.8"/><path d="M9.9 8.7 15.3 14.1"/><path d="M10.9 9.7 6.9 13.7"/><path d="M12.6 11.4 8.6 15.4"/><path d="M14.3 13.1 10.3 17.1"/></svg></button>
             <button id="stampSave" class="round-button" type="button" aria-label="Save stamped picture"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.2"/><path d="M7.6 9.6 12 14l4.4-4.4"/><path d="M4.8 16.4v1.8a2.2 2.2 0 0 0 2.2 2.2h10a2.2 2.2 0 0 0 2.2-2.2v-1.8"/></svg></button>
+            <button id="stampArtSave" class="round-button" type="button" aria-label="Save to My Art"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.2C10 5.6 7.2 5 3.2 5.2v12.6c4-.2 6.8.4 8.8 2 2-1.6 4.8-2.2 8.8-2V5.2C16.8 5 14 5.6 12 7.2z"/><path d="M12 7.2v12.6"/></svg></button>
           </div>
         </header>
         <div class="activity-board stamp-board">
@@ -414,6 +481,11 @@
           <button class="tool-button tool-button--finish" id="pixelFinish" type="button" aria-label="Celebrate my mosaic">
             <span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.9 6.6 19.7l1-6.1L3.2 9.3l6.1-.9z" fill="currentColor"/></svg></span>
           </button>
+          <!-- My Art (owner brief, 2026-12-28): save the board as the child
+               sees it into the in-app album. -->
+          <button class="tool-button tool-button--save-art" id="pixelArtSave" type="button" aria-label="Save to My Art">
+            <span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.2C10 5.6 7.2 5 3.2 5.2v12.6c4-.2 6.8.4 8.8 2 2-1.6 4.8-2.2 8.8-2V5.2C16.8 5 14 5.6 12 7.2z"/><path d="M12 7.2v12.6"/></svg></span>
+          </button>
           <button class="px-thumb" id="pixelThumb" type="button" aria-label="Show the picture card big">
             <canvas id="pixelThumbCanvas" width="160" height="120" aria-hidden="true"></canvas>
           </button>
@@ -439,6 +511,51 @@
         </div>
         <div id="pixelCelebration" class="celebration" aria-hidden="true"></div>
       </section>
+
+      <!-- My Art (owner brief, 2026-12-28): the in-app album. A child saves a
+           finished or unfinished picture from any mode ("Save to My Art") and
+           looks at it here. Saves only ever add; the only removal is the
+           child's own two-tap delete, so a saved picture is never lost or
+           overwritten. art-album.js owns this screen's behaviour; it hides and
+           shows itself the way every .screen does (app.js showModeMenu). -->
+      <section id="artAlbumScreen" class="screen gallery-screen art-album-screen" aria-label="My Art" hidden>
+        <header class="gallery-header">
+          <span class="cg-back-slot" aria-hidden="true"></span><button class="cg-back" id="artAlbumBack" type="button" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="art-album-heading">
+            <h1 class="art-album-title">My Art</h1>
+            <p id="artAlbumCount" class="art-album-count"></p>
+          </div>
+        </header>
+        <p id="artAlbumStatus" class="art-album-status" role="status"></p>
+        <div id="artAlbumGridPage" class="art-grid-page">
+          <div id="artAlbumGrid" class="art-grid" aria-label="My saved pictures"></div>
+          <p id="artAlbumEmpty" class="art-empty" hidden>You have not saved a picture yet. Make one, then tap "Save to My Art".</p>
+        </div>
+        <div id="artAlbumViewer" class="art-viewer" hidden>
+          <img id="artAlbumPicture" alt="" />
+          <p id="artAlbumCaption" class="art-viewer-caption"></p>
+          <div class="art-viewer-actions">
+            <button id="artAlbumPrev" class="round-button" type="button" aria-label="Previous picture"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8 12l6.5 6"/></svg></span></button>
+            <button id="artAlbumDelete" class="round-button" type="button" aria-label="Delete this picture"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14"/><path d="M9 7V5.4A1.4 1.4 0 0 1 10.4 4h3.2A1.4 1.4 0 0 1 15 5.4V7"/><path d="M7.2 7l.7 11.5a1.6 1.6 0 0 0 1.6 1.5h5a1.6 1.6 0 0 0 1.6-1.5L16.8 7"/></svg></span></button>
+            <button id="artAlbumNext" class="round-button" type="button" aria-label="Next picture"><span aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6.5 6-6.5 6"/></svg></span></button>
+          </div>
+          <div id="artAlbumConfirm" class="art-confirm" hidden>
+            <p>Delete this picture?</p>
+            <div class="art-confirm-buttons">
+              <button id="artAlbumKeep" type="button">Keep it</button>
+              <button id="artAlbumRemove" type="button">Yes, delete</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- The save toast: shown by art-album.js over whatever screen the
+           child is on, for three seconds, with the picture just saved. -->
+      <div id="artSaveToast" class="art-toast" hidden>
+        <img id="artToastThumb" alt="" hidden />
+        <p id="artToastMessage" role="status"></p>
+        <button id="artToastOpen" type="button">See my art</button>
+      </div>
     </main>
 
     <script src="./tap-zoom-guard.js"></script>
@@ -449,10 +566,14 @@
     <script src="./pixel-cards.js"></script>
     <script src="./pixel-mode.js"></script>
     <script src="./sticker-kit.js"></script>
+    <script src="./blank-shapes.js"></script>
     <script src="./blank-page.js"></script>
+    <script src="./blank-competition-core.js"></script>
+    <script src="./blank-competition.js"></script>
     <script src="./mosaic-mode.js"></script>
     <script src="./cbn-mode.js"></script>
     <script src="./stamp-mode.js"></script>
+  <script src="./art-album.js"></script>
     <!-- Do NOT re-add a document-level "gesturestart" preventDefault here. It blocks
          every pinch, so a double-tap zoom (which iPadOS Safari still allows even with
          touch-action: manipulation -- observed live on v19) becomes a trap with no way

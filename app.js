@@ -209,12 +209,15 @@ const MUSIC_FADE_MS = 700;
 let musicPlace = "menu";
 let musicFadeTimer = null;
 
+let sessionMusicPreference;
 function musicPreference() {
+  if (sessionMusicPreference) return sessionMusicPreference;
   try { return localStorage.getItem(MUSIC_PREF_KEY); } catch (_) { return null; }
 }
 
 function rememberMusic(on) {
-  try { localStorage.setItem(MUSIC_PREF_KEY, on ? "on" : "off"); } catch (_) {}
+  sessionMusicPreference = on ? "on" : "off";
+  try { localStorage.setItem(MUSIC_PREF_KEY, sessionMusicPreference); } catch (_) {}
 }
 
 function musicVolume() {
@@ -294,7 +297,7 @@ function stopMenuMusic() {
 }
 
 function duckMenuMusic() {
-  if (menuMusic && !menuMusic.paused && !menuMusic.dataset.ducked) {
+  if (musicPlaying() && !menuMusic.dataset.ducked) {
     menuMusic.dataset.ducked = "true";
     window.clearInterval(musicFadeTimer);
     menuMusic.volume = 0.04;
@@ -302,6 +305,8 @@ function duckMenuMusic() {
 }
 
 function restoreMenuMusic() {
+  // A bed that is fading out stays down: raising it first would lurch to full volume.
+  if (menuMusic && menuMusic.dataset.leaving) return;
   if (menuMusic && menuMusic.dataset.ducked) {
     menuMusic.volume = musicVolume();
     delete menuMusic.dataset.ducked;
@@ -311,6 +316,7 @@ function restoreMenuMusic() {
 async function toggleMenuMusic() {
   if (musicPlaying()) {
     rememberMusic(false);
+    stopVoice();
     fadeOutMusic();
     return;
   }
@@ -344,6 +350,7 @@ function leaveStampMusic() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    stopVoice();
     if (!menuMusic.paused && musicPlace === "stamp") {
       window.clearInterval(musicFadeTimer);
       menuMusic.pause();
@@ -358,7 +365,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-// Every line this app can ever speak, keyed by the id its rendered clip is
+// The original voice set, keyed by the id its rendered clip is
 // named by (assets/audio/voice/<id>.m4a). voice/lines.json is the canonical
 // manifest -- the renderer's input, and
 // what the render is costed from -- and this registry is its in-app copy;
@@ -389,23 +396,18 @@ const VOICE_LINES = {
   "page.abstract-bands": "Let's color the rainbow bands! Pick a color, then tap a shape to fill it.",
   "page.abstract-centerstone": "Let's color the magic gem! Pick a color, then tap a shape to fill it.",
   "page.abstract-crazy-paving": "Let's color the puzzle stones! Pick a color, then tap a shape to fill it.",
-  "page.abstract-pebbles": "Let's color the pebbles! Pick a color, then tap a shape to fill it.",
-  "page.abstract-rings": "Let's color the rainbow rings! Pick a color, then tap a shape to fill it.",
-  "page.abstract-shards": "Let's color the crystal pieces! Pick a color, then tap a shape to fill it.",
-  "page.space-planet": "Let's color the planet! Pick a color, then tap a shape to fill it.",
-  "page.space-rocket": "Let's color the rocket! Pick a color, then tap a shape to fill it.",
-  "page.space-astronaut": "Let's color the astronaut! Pick a color, then tap a shape to fill it.",
-  "page.princess-crown": "Let's color the princess crown! Pick a color, then tap a shape to fill it.",
-  "page.princess-mermaid": "Let's color the mermaid! Pick a color, then tap a shape to fill it.",
-  "page.princess-seashells": "Let's color the seashells! Pick a color, then tap a shape to fill it.",
-  "page.sweet-ice-cream": "Let's color the ice cream! Pick a color, then tap a shape to fill it.",
-  "page.sweet-cake": "Let's color the cake! Pick a color, then tap a shape to fill it.",
-  "page.sweet-cupcake": "Let's color the cupcake! Pick a color, then tap a shape to fill it.",
   "page.abstract-fine-100": "Let's color Little Pieces! Pick a color, then tap a shape to fill it.",
   "page.abstract-fine-130": "Let's color More Pieces! Pick a color, then tap a shape to fill it.",
   "page.abstract-fine-160": "Let's color Tiny Pieces! Pick a color, then tap a shape to fill it.",
   "page.abstract-fine-180": "Let's color Super Tiny Pieces! Pick a color, then tap a shape to fill it.",
   "page.abstract-fine-200": "Let's color Mosaic Challenge! Pick a color, then tap a shape to fill it.",
+  "page.abstract-pebbles": "Let's color the pebbles! Pick a color, then tap a shape to fill it.",
+  "page.abstract-rings": "Let's color the rainbow rings! Pick a color, then tap a shape to fill it.",
+  "page.abstract-shards": "Let's color the crystal pieces! Pick a color, then tap a shape to fill it.",
+  "page.animal-bunny": "Let's color the bunny! Pick a color, then tap a shape to fill it.",
+  "page.animal-butterfly": "Let's color the butterfly! Pick a color, then tap a shape to fill it.",
+  "page.animal-kitten": "Let's color the kitten! Pick a color, then tap a shape to fill it.",
+  "page.animal-puppy": "Let's color the puppy! Pick a color, then tap a shape to fill it.",
   "page.bird-princess": "Let's color the bird princess! Pick a color, then draw with your finger.",
   "page.blue-pea": "Let's color the blue pea flowers! Pick a color, then draw with your finger.",
   "page.ginger-lily": "Let's color the white flowers! Pick a color, then draw with your finger.",
@@ -416,29 +418,34 @@ const VOICE_LINES = {
   "page.mermaid-dolphin": "Let's color the mermaid and the dolphin! Pick a color, then draw with your finger.",
   "page.mermaid-flower": "Let's color the mermaid with a flower! Pick a color, then draw with your finger.",
   "page.mermaid-friend": "Let's color the mermaid! Pick a color, then tap a shape to fill it.",
-  "page.princess-fairy": "Let's color the fairy! Pick a color, then tap a shape to fill it.",
-  "page.princess-unicorn": "Let's color the unicorn! Pick a color, then tap a shape to fill it.",
-  "page.princess-castle": "Let's color the castle! Pick a color, then tap a shape to fill it.",
-  "page.princess-gown": "Let's color the princess! Pick a color, then tap a shape to fill it.",
-  "page.space-moon": "Let's color the sleepy moon! Pick a color, then tap a shape to fill it.",
-  "page.sea-fish": "Let's color the fish! Pick a color, then tap a shape to fill it.",
-  "page.sea-octopus": "Let's color the octopus! Pick a color, then tap a shape to fill it.",
-  "page.animal-kitten": "Let's color the kitten! Pick a color, then tap a shape to fill it.",
-  "page.animal-puppy": "Let's color the puppy! Pick a color, then tap a shape to fill it.",
-  "page.animal-bunny": "Let's color the bunny! Pick a color, then tap a shape to fill it.",
-  "page.animal-butterfly": "Let's color the butterfly! Pick a color, then tap a shape to fill it.",
-  "page.sweet-donut": "Let's color the donut! Pick a color, then tap a shape to fill it.",
-  "page.sweet-lollipop": "Let's color the lollipop! Pick a color, then tap a shape to fill it.",
   "page.mermaid-princess": "Let's color the ocean princess! Pick a color, then draw with your finger.",
   "page.moon-flag": "Let's color the moon explorer! Pick a color, then draw with your finger.",
   "page.pink-princess": "Let's color the heart princess! Pick a color, then draw with your finger.",
+  "page.princess-castle": "Let's color the castle! Pick a color, then tap a shape to fill it.",
+  "page.princess-crown": "Let's color the princess crown! Pick a color, then tap a shape to fill it.",
+  "page.princess-fairy": "Let's color the fairy! Pick a color, then tap a shape to fill it.",
+  "page.princess-gown": "Let's color the princess! Pick a color, then tap a shape to fill it.",
+  "page.princess-mermaid": "Let's color the mermaid! Pick a color, then tap a shape to fill it.",
+  "page.princess-seashells": "Let's color the seashells! Pick a color, then tap a shape to fill it.",
+  "page.princess-unicorn": "Let's color the unicorn! Pick a color, then tap a shape to fill it.",
+  "page.sea-fish": "Let's color the fish! Pick a color, then tap a shape to fill it.",
+  "page.sea-octopus": "Let's color the octopus! Pick a color, then tap a shape to fill it.",
   "page.sea-turtle": "Let's color the sea turtle! Pick a color, then tap a shape to fill it.",
   "page.smiling-sunflower": "Let's color the smiling sunflower! Pick a color, then tap a shape to fill it.",
   "page.solar-system": "Let's color the happy planets! Pick a color, then draw with your finger.",
+  "page.space-astronaut": "Let's color the astronaut! Pick a color, then tap a shape to fill it.",
   "page.space-cat": "Let's color the space cat! Pick a color, then draw with your finger.",
   "page.space-kid": "Let's color the little astronaut! Pick a color, then draw with your finger.",
+  "page.space-moon": "Let's color the sleepy moon! Pick a color, then tap a shape to fill it.",
+  "page.space-planet": "Let's color the planet! Pick a color, then tap a shape to fill it.",
+  "page.space-rocket": "Let's color the rocket! Pick a color, then tap a shape to fill it.",
   "page.space-ufo": "Let's color the friendly spaceship! Pick a color, then draw with your finger.",
   "page.star-astronaut": "Let's color the star astronaut! Pick a color, then draw with your finger.",
+  "page.sweet-cake": "Let's color the cake! Pick a color, then tap a shape to fill it.",
+  "page.sweet-cupcake": "Let's color the cupcake! Pick a color, then tap a shape to fill it.",
+  "page.sweet-donut": "Let's color the donut! Pick a color, then tap a shape to fill it.",
+  "page.sweet-ice-cream": "Let's color the ice cream! Pick a color, then tap a shape to fill it.",
+  "page.sweet-lollipop": "Let's color the lollipop! Pick a color, then tap a shape to fill it.",
   "page.ylang-ylang": "Let's color the yellow flowers! Pick a color, then draw with your finger.",
   "pixel.already-clean": "The board is already clean.",
   "pixel.clear-arm": "Tap the broom again to clean the whole board.",
@@ -533,7 +540,46 @@ const VOICE_LINES = {
   "pixel.prompt.strawberry.medium": "Copy the strawberry! The shaded squares show which color goes where.",
   "pixel.prompt.watermelon.easy": "Copy the watermelon! The shaded squares show which color goes where. The rest of the board is closed.",
   "pixel.prompt.watermelon.hard": "Copy the watermelon! Nothing is shown. Look at the little card and copy it.",
-  "pixel.prompt.watermelon.medium": "Copy the watermelon! The shaded squares show which color goes where."
+  "pixel.prompt.watermelon.medium": "Copy the watermelon! The shaded squares show which color goes where.",
+  "show.curtain": "Here is your picture! Tap the curtain to see what Pip made.",
+  "show.extras.butterfly-garden": "What else is in the garden? Tap one!",
+  "show.extras.castle-hill": "What else is by the castle? Tap one!",
+  "show.extras.meadow-picnic": "What do we eat at the picnic? Tap one!",
+  "show.extras.pet-party": "What do we eat at the party? Tap one!",
+  "show.extras.rocket-trip": "What else is in space? Tap one!",
+  "show.extras.under-the-sea": "What else is in the sea? Tap one!",
+  "show.friends.butterfly-garden": "Who lives in the garden? Tap a friend!",
+  "show.friends.castle-hill": "Who lives at the castle? Tap one!",
+  "show.friends.meadow-picnic": "Who comes to the picnic? Tap a friend!",
+  "show.friends.pet-party": "Who comes to the party? Tap a friend!",
+  "show.friends.rocket-trip": "What flies in space? Tap one!",
+  "show.friends.under-the-sea": "Who lives in the sea? Tap a friend!",
+  "show.magic.butterfly-garden": "Now draw magic flowers with your finger!",
+  "show.magic.castle-hill": "Now draw magic stars with your finger!",
+  "show.magic.meadow-picnic": "Now draw magic flowers with your finger!",
+  "show.magic.pet-party": "Now throw magic confetti with your finger!",
+  "show.magic.rocket-trip": "Now draw magic stars with your finger!",
+  "show.magic.under-the-sea": "Now draw magic bubbles with your finger!",
+  "show.more-tools": "Here are all the tools. Tap Simple to come back.",
+  "show.move": "There it is! You can slide it with your finger.",
+  "show.name.butterfly-garden": "A garden for a butterfly!",
+  "show.name.castle-hill": "A magic castle on a hill!",
+  "show.name.meadow-picnic": "A picnic in the meadow!",
+  "show.name.pet-party": "A party for the animals!",
+  "show.name.rocket-trip": "A rocket trip!",
+  "show.name.under-the-sea": "Under the sea!",
+  "show.nudge-next": "Tap more pictures, or tap the green Next button.",
+  "show.nudge-show": "When you love your picture, tap the green button. Show it!",
+  "show.nudge-tap": "Tap a picture up here, and it jumps onto your page!",
+  "show.pick": "Welcome to the Art Show! Which picture shall we make? Tap the one you like.",
+  "show.result": "Two lovely pictures! You win a trophy, and Pip claps for you!",
+  "show.shelf": "Here are your trophies! Tap one to hear its picture.",
+  "show.theme.butterfly-garden": "Today, let's make a garden for a butterfly! We'll put in some animal friends, some pretty things, and then a little magic.",
+  "show.theme.castle-hill": "Today, let's make a magic castle on a hill! We'll choose the castle, who lives there, and then a little magic.",
+  "show.theme.meadow-picnic": "Today, let's make a picnic in the meadow! We'll invite some friends, bring some food, and then a little magic.",
+  "show.theme.pet-party": "Today, let's make a party for the animals! We'll invite some friends, bring some yummy food, and then a little magic.",
+  "show.theme.rocket-trip": "Today, let's go on a rocket trip, way up in space! We'll put in a rocket, some planets, and then a little magic.",
+  "show.theme.under-the-sea": "Today, let's make a picture under the sea! We'll put in some sea friends, some treasure, and then a little magic."
 };
 
 // speak() is a resolver, not a sentence builder: it takes a voice-line id and
@@ -555,7 +601,64 @@ const VOICE_LINES = {
 // site already sits in -- iOS unlocks media only inside a user gesture, and a
 // first play deferred behind a timer or a promise chain is the silent-iPad
 // bug this repo has shipped in the math app.
+// Exact UI copy from narration/just-in-case-1218.json. Only a matching
+// label gets a clip, and both sets share the same interruptible player.
+const LABEL_CLIPS = {
+  "Blank page. Draw your own picture.": "blank-page-draw-your-own-picture-19a773",
+  "Your colour": "your-colour-7cf27b",
+  "Plain fill": "plain-fill-ced838",
+  "Tap a space to fill it.": "tap-a-space-to-fill-it-f9a739",
+  "Drag across the picture to blend two colors.": "drag-across-the-picture-to-blend-two-col-22e17f",
+  "Tap the picture to add a stamp.": "tap-the-picture-to-add-a-stamp-8bf600",
+  "Rainbow magic!": "rainbow-magic-6716ff",
+  "Sparkle magic!": "sparkle-magic-37402f",
+  "Heart magic!": "heart-magic-bef989",
+  "Bubble magic!": "bubble-magic-b192c8",
+  "Confetti magic!": "confetti-magic-848b1a",
+  "Flower magic!": "flower-magic-d8e3a8",
+  "Remove this sticker": "remove-this-sticker-397c66",
+  "Drag to turn this sticker": "drag-to-turn-this-sticker-63958c",
+  "Now tap the page!": "now-tap-the-page-c4a2d1",
+  "You finished it!": "you-finished-it-e7eea8",
+  "Princess & Fairies": "princess-fairies-aafa82",
+  "Animals & Garden": "animals-garden-6cda99",
+  "Sweet Treats": "sweet-treats-32ff28",
+  "Easy level. The shaded squares show which color goes where, and only they can take a tile.": "easy-level-the-shaded-squares-show-which-fa5957",
+  "Medium level. The shaded squares show which color goes where, and every square can take a tile.": "medium-level-the-shaded-squares-show-whi-c0694e",
+  "Hard level. No shape is shown. Copy the little card.": "hard-level-no-shape-is-shown-copy-the-li-2a7fe6",
+  "Weather & Sky": "weather-sky-9d4515",
+  "Bugs & Garden Friends": "bugs-garden-friends-3df26d",
+  "Under the Sea": "under-the-sea-5a40a0",
+  "Magic Castle": "magic-castle-a9b08f",
+  "Magic Effects": "magic-effects-5c9573",
+  "Start with a blank stamping page": "start-with-a-blank-stamping-page-204595",
+  "What will you make?": "what-will-you-make-25b28e",
+  "Copy pictures with little tiles": "copy-pictures-with-little-tiles-08b3f2",
+  "Colour a picture, or draw your own": "colour-a-picture-or-draw-your-own-73c6b2",
+  "Tap the shapes to fill them with color": "tap-the-shapes-to-fill-them-with-color-f5f6f1",
+  "Color by Number: Match numbers and colors": "color-by-number-match-numbers-and-colors-1781ac",
+  "Stamping: Make a picture with stamps": "stamping-make-a-picture-with-stamps-68117c"
+};
+
+function speakLabel(text) {
+  const id = LABEL_CLIPS[text];
+  if (!id) return false;
+  playVoice("v1218/" + id);
+  return true;
+}
+
+function speakModeTitle() {
+  return speakLabel(modeMenuScreen.querySelector(".mode-title").textContent);
+}
+
 let voiceClip = null;
+let voiceRequest = 0;
+
+function stopVoice() {
+  voiceRequest++;
+  if (voiceClip) voiceClip.pause();
+  restoreMenuMusic();
+}
 
 function speak(id) {
   if (VOICE_LINES[id] === undefined) {
@@ -563,15 +666,26 @@ function speak(id) {
     console.warn(`speak(): unknown voice line "${id}"`);
     return;
   }
+  playVoice(id);
+}
+
+function playVoice(id) {
+  if (document.hidden || musicPreference() === "off") return;
+  const request = ++voiceRequest;
   try {
-    if (!voiceClip) voiceClip = new Audio();
+    if (!voiceClip) {
+      voiceClip = new Audio();
+      voiceClip.onended = voiceClip.onerror = restoreMenuMusic;
+    }
     voiceClip.pause();
     voiceClip.src = `./assets/audio/voice/${id}.m4a`;
     duckMenuMusic();
-    voiceClip.addEventListener("ended", restoreMenuMusic, { once: true });
     const played = voiceClip.play();
-    if (played && played.catch) played.catch(() => {});
+    if (played && played.catch) played.catch(() => {
+      if (request === voiceRequest) restoreMenuMusic();
+    });
   } catch (_) {
+    restoreMenuMusic();
     // Sound is a bonus; coloring remains fully usable without audio permission.
   }
 }
@@ -627,7 +741,8 @@ function buildBlankCard() {
   const button = document.createElement("button");
   button.className = "page-card page-card--blank";
   button.type = "button";
-  button.setAttribute("aria-label", "Blank page. Draw your own picture.");
+  const label = "Blank page. Draw your own picture.";
+  button.setAttribute("aria-label", label);
   button.style.setProperty("--card-color", "#ffffff");
 
   const canvas = document.createElement("canvas");
@@ -655,7 +770,7 @@ function buildBlankCard() {
   });
   button.appendChild(canvas);
   button.addEventListener("click", () => {
-    if (typeof window.openBlankPage === "function") window.openBlankPage();
+    if (typeof window.openBlankPage === "function") window.openBlankPage(label);
   });
   pageGallery.appendChild(button);
 }
@@ -707,6 +822,7 @@ function buildColorPalette(container, onSelect, options = {}) {
     input.addEventListener("input", take);
     custom.addEventListener("click", () => {
       if (custom.classList.contains("is-chosen")) api.select(custom);
+      speakLabel(custom.getAttribute("aria-label"));
       window.ColourField.open(input);
     });
     container.prepend(custom);
@@ -851,11 +967,15 @@ function goHome() {
 // used to live on the coloring gallery moved up with the menu, unchanged.
 
 function showColoringGallery() {
+  openColoringGallery();
+  speak("app.pick-picture");
+}
+
+function openColoringGallery() {
   stopMenuMusic();
   modeMenuScreen.hidden = true;
   galleryScreen.hidden = false;
   document.body.style.background = "#8a6bea";
-  speak("app.pick-picture");
 }
 
 function showModeMenu() {
@@ -869,7 +989,7 @@ function showModeMenu() {
   });
   modeMenuScreen.hidden = false;
   document.body.style.background = "#6f52d6";
-  speak("app.mode-menu");
+  if (!speakModeTitle()) speak("app.mode-menu");
 }
 
 function canvasPoint(event) {
@@ -1465,6 +1585,22 @@ document.querySelector("#voiceButton").addEventListener("click", () => {
 });
 document.querySelector("#homeButton").addEventListener("click", goHome);
 document.querySelector("#finishButton").addEventListener("click", celebrate);
+
+// My Art (owner brief, 2026-12-28): save this picture to the in-app album.
+// #paintCanvas holds the whole picture -- composeCanvas() composes the paint
+// layer with the line art multiplied over it -- and the one Save button
+// serves both sheets this screen hosts: a coloring page, and a Mosaic sheet
+// (mosaic-mode.js opens through openPage with kind "mosaic").
+async function saveToArt() {
+  if (!window.cgArtAlbum || !activePage) return;
+  composeCanvas();
+  const mode = activePage.kind === "mosaic" ? "mosaic" : "coloring";
+  // The gallery card's own words ("the happy planets") are the picture's
+  // name -- the same words the app already says for the page.
+  const title = activePage.voice || (mode === "mosaic" ? "my mosaic picture" : "my coloring picture");
+  await window.cgArtAlbum.save(paintCanvas, { mode, title });
+}
+document.querySelector("#coloringArtSave").addEventListener("click", saveToArt);
 undoButton.addEventListener("click", undoLastStroke);
 clearButton.addEventListener("click", handleClearTap);
 
@@ -1482,6 +1618,7 @@ mosaicSparkleButton.addEventListener("click", () => {
   syncMosaicSparkleButton();
   tinyPop(mosaicSparkleOn ? 680 : 420, 0.06);
   showMessage(mosaicSparkleOn ? "Sparkle" : "Plain fill");
+  speakLabel(studioMessage.textContent);
 });
 
 peekButton.addEventListener("click", toggleReference);
@@ -1505,30 +1642,40 @@ eraserButton.addEventListener("click", () => {
 });
 
 document.querySelector("#galleryBackButton").addEventListener("click", showModeMenu);
-document.querySelector("#modeColoring").addEventListener("click", () => {
+function modeLabel(button) {
+  const tag = button.querySelector(".mode-tag").textContent;
+  return button.id === "modeStamp" || button.id === "modeCbn"
+    ? button.querySelector(".mode-name").textContent + ": " + tag : tag;
+}
+
+document.querySelector("#modeColoring").addEventListener("click", (event) => {
   stopMenuMusic();
-  showColoringGallery();
+  openColoringGallery();
+  speakLabel(modeLabel(event.currentTarget));
 });
-document.querySelector("#modePixel").addEventListener("click", () => {
+document.querySelector("#modePixel").addEventListener("click", (event) => {
   // pixel-mode.js owns the pixel screens and the renderer that drew this
   // card's art; it publishes the door once it has loaded.
   stopMenuMusic();
-  if (typeof window.openPixelGallery === "function") window.openPixelGallery();
+  if (typeof window.openPixelGallery === "function") window.openPixelGallery(modeLabel(event.currentTarget));
 });
-document.querySelector("#modeMosaic").addEventListener("click", () => {
+document.querySelector("#modeMosaic").addEventListener("click", (event) => {
   // mosaic-mode.js owns the mosaic gallery the same way; the board beyond it
   // is this file's own coloring screen opened on a mosaic page.
   stopMenuMusic();
-  if (typeof window.openMosaicGallery === "function") window.openMosaicGallery();
+  if (typeof window.openMosaicGallery === "function") window.openMosaicGallery(modeLabel(event.currentTarget));
 });
-document.querySelector("#modeCbn").addEventListener("click", () => {
+document.querySelector("#modeCbn").addEventListener("click", (event) => {
   stopMenuMusic();
+  speakLabel(modeLabel(event.currentTarget));
   if (window.openCbnGallery) window.openCbnGallery();
 });
-document.querySelector("#modeStamp").addEventListener("click", () => {
+document.querySelector("#modeStamp").addEventListener("click", (event) => {
   // Stamping keeps the bed (owner 2026-10-25): no stop here, so music the
   // child already turned on carries straight on, softer, into Stamping.
+  // Open first: the gallery restarts the bed, and the label then ducks it like every other mode.
   if (window.openStampGallery) window.openStampGallery();
+  speakLabel(modeLabel(event.currentTarget));
 });
 document.querySelector("#modeMenuVoice").addEventListener("click", () => speak("app.mode-menu-repeat"));
 
@@ -1666,7 +1813,10 @@ function selectTool(tool) {
   tinyPop(430 + ["brush", "fill", "gradient", "stamp"].indexOf(tool) * 60);
 }
 
-document.querySelectorAll(".primary-tool[data-tool]").forEach((button) => button.addEventListener("click", () => selectTool(button.dataset.tool)));
+document.querySelectorAll(".primary-tool[data-tool]").forEach((button) => button.addEventListener("click", () => {
+  selectTool(button.dataset.tool);
+  speakLabel(studioMessage.textContent);
+}));
 document.querySelectorAll(".stamp-choice").forEach((button) => button.addEventListener("click", () => {
   currentStamp = button.dataset.stamp;
   document.querySelectorAll(".stamp-choice").forEach((item) => item.classList.toggle("is-selected", item === button));

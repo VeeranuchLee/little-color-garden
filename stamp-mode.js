@@ -49,6 +49,7 @@ if (typeof document !== "undefined") (() => {
     '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="currentColor"/></svg>';
 
+  const speakLabel = window.speakLabel || (() => false);
   let manifest = null;
   let definitions = [];
   let scene = null;
@@ -88,6 +89,7 @@ if (typeof document !== "undefined") (() => {
     { id: "princess", title: "Princess", cover: "pack-princess-crown" },
     { id: "unicorn", title: "Unicorn", cover: "stamp-unicorn-unicorn-head" },
     { id: "under-the-sea", title: "Under the Sea", cover: "pack-mermaid-tail" },
+    { id: "friends", title: "Sea Friends", cover: "pack-friends-mermaid" },
     { id: "castle", title: "Magic Castle", cover: "pack-castle-rainbow-castle" },
     { id: "school", title: "School", cover: "stamp-school-backpack" },
     { id: "home", title: "Home & Tea Party", cover: "pack-home-teapot" },
@@ -105,6 +107,7 @@ if (typeof document !== "undefined") (() => {
     ["princess", "princess"],
     ["ocean", "under-the-sea"],
     ["mermaid", "under-the-sea"],
+    ["friends", "friends"],
     ["castle", "castle"],
     ["home", "home"],
     ["dinosaurs", "dinosaurs"],
@@ -621,7 +624,10 @@ if (typeof document !== "undefined") (() => {
       image.alt = "";
       if (category.cover) image.dataset.stampId = category.cover;
       button.appendChild(image);
-      button.addEventListener("click", () => showStampCategory(category.id, button));
+      button.addEventListener("click", () => {
+        speakLabel(category.title);
+        showStampCategory(category.id, button);
+      });
       categoryTray.appendChild(button);
     });
     const firstCategory = categoryTray.querySelector("button");
@@ -652,7 +658,10 @@ if (typeof document !== "undefined") (() => {
     blankTitle.textContent = "Blank Page";
     blankTile.append(blankIcon, blankTitle);
     blankButton.appendChild(blankTile);
-    blankButton.addEventListener("click", () => openScene(null));
+    blankButton.addEventListener("click", () => {
+      speakLabel(blankButton.getAttribute("aria-label"));
+      openScene(null);
+    });
     gallery.appendChild(blankButton);
 
     const scenes = [...manifest.scenes].sort((first, second) => {
@@ -670,7 +679,10 @@ if (typeof document !== "undefined") (() => {
       const title = document.createElement("b");
       title.textContent = sceneTitle(entry);
       button.append(image, title);
-      button.addEventListener("click", () => openScene(entry));
+      button.addEventListener("click", () => {
+        speakLabel(title.textContent);
+        openScene(entry);
+      });
       gallery.appendChild(button);
     });
   }
@@ -729,6 +741,23 @@ if (typeof document !== "undefined") (() => {
   undoButton.addEventListener("click", undo);
   clearButton.addEventListener("click", clearPage);
   document.querySelector("#stampSave").addEventListener("click", savePicture);
+
+  // My Art (owner brief, 2026-12-28): the same compose savePicture() uses --
+  // draw(false) paints the scene, every stamp, turns and mirrors included,
+  // minus the selection ring -- and the ring comes straight back, because
+  // cgArtAlbum.save copies its source canvas before its first await.
+  async function saveToArt() {
+    if (!window.cgArtAlbum) return;
+    draw(false);
+    const saving = window.cgArtAlbum.save(canvas, {
+      mode: "stamp",
+      title: scene ? sceneTitle(scene) : "Blank Page"
+    });
+    draw();
+    await saving;
+  }
+  const artSaveButton = document.querySelector("#stampArtSave");
+  if (artSaveButton) artSaveButton.addEventListener("click", saveToArt);
   if (rotateButton && holdTurn) {
     let heldItem = null;
     let heldBefore = null;

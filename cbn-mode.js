@@ -14,6 +14,7 @@
   const undoButton = document.querySelector("#cbnUndo");
 
   const speak = typeof window.speak === "function" ? window.speak : () => {};
+  const speakLabel = window.speakLabel || (() => false);
   const pop = typeof window.tinyPop === "function" ? window.tinyPop : () => {};
 
   // Owner rule, 2026-10-20: no emoji in the UI -- the celebration sparkle is
@@ -397,6 +398,7 @@
 
   function celebrateCompletion() {
     message.textContent = "You finished it!";
+    speakLabel(message.textContent);
     message.insertAdjacentHTML("beforeend", SPARKLE_ICON);
     window.tinyPop(720, 0.1);
     window.setTimeout(() => {
@@ -463,6 +465,17 @@
   document.querySelector("#cbnGalleryBack").addEventListener("click", () => window.showModeMenu());
   document.querySelector("#cbnBack").addEventListener("click", () => window.openCbnGallery());
   document.querySelector("#cbnSave").addEventListener("click", downloadPicture);
+
+  // My Art (owner brief, 2026-12-28): #cbnCanvas is the picture itself --
+  // render() composes the scene, the filled regions and the line art into
+  // it on every change -- so the canvas goes to the album as it stands.
+  async function saveToArt() {
+    if (!window.cgArtAlbum || !picture) return;
+    render();
+    await window.cgArtAlbum.save(canvas, { mode: "cbn", title: picture.title });
+  }
+  const artSaveButton = document.querySelector("#cbnArtSave");
+  if (artSaveButton) artSaveButton.addEventListener("click", saveToArt);
   clearButton.addEventListener("click", handleClearTap);
   undoButton.addEventListener("click", restoreClearedRegions);
 
