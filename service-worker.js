@@ -39,7 +39,8 @@
 //      the v42 Blank Page brush picker; distinct builds never share a cache name.
 // v45 2026-12-04: menu logo no longer covers the back and "Hear what to do"
 //      buttons in portrait; stamps are grabbed by their visible rectangle.
-const CACHE_NAME = "little-color-garden-v47";
+// v48 2026-12-30: My Art pictures go to Art Studio (Animate it) or to Photos (Save image).
+const CACHE_NAME = "little-color-garden-v48";
 const PAGE_IDS = [
   "solar-system",
   "space-kid",

@@ -2773,3 +2773,18 @@ input, textarea, [contenteditable="true"] {
   font-weight: 800;
   box-shadow: 0 4px 0 #c96a1d;
 }
+
+/* My Art viewer: Animate it, Save image (owner, 2026-12-30). */
+.art-viewer-uses { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.art-use { display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 24px; border: 3px solid #fff; border-radius: 999px; background: #ffd75e; color: #3b2a7a; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 rgba(40, 20, 90, .3); }
+.art-use + .art-use { background: #fff; }
+.art-use .icon-svg { width: 28px; height: 28px; }
+.art-use:active { transform: translateY(2px); }
+.art-use[hidden] { display: none; }
+@media (orientation: landscape) {
+  .art-viewer { grid-template-columns: 1fr auto auto 1fr; grid-template-rows: minmax(0, 1fr) auto auto; column-gap: 26px; align-items: center; }
+  .art-viewer > img, .art-viewer-caption { grid-column: 1 / -1; }
+  .art-viewer-actions { grid-column: 2; }
+  .art-viewer-uses { grid-column: 3; flex-wrap: nowrap; }
+  .art-viewer img { max-height: 58dvh; }
+}

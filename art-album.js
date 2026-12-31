@@ -46,6 +46,8 @@
   const nextButton = byId("artAlbumNext");
   const deleteButton = byId("artAlbumDelete");
   const confirmBox = byId("artAlbumConfirm");
+  const animateButton = byId("artAlbumAnimate");
+  const shareButton = byId("artAlbumShare");
   const keepButton = byId("artAlbumKeep");
   const removeButton = byId("artAlbumRemove");
   const toast = byId("artSaveToast");
@@ -355,6 +357,9 @@
     pictureElement.src = urlFor(entry);
     pictureElement.alt = entry.title || "Saved picture";
     captionElement.textContent = entry.title || "";
+    // Art Studio reads this album itself, so only a picture that is really in it can go there.
+    if (animateButton) animateButton.hidden = !!entry.temporary;
+    statusElement.textContent = storageLimited ? "New pictures stay here only until you close Color Garden." : "";
     gridPage.hidden = true;
     viewer.hidden = false;
     backButton.setAttribute("aria-label", backLabel());
@@ -371,6 +376,48 @@
     const index = list.findIndex((item) => item.id === currentEntry.id);
     const next = list[index + step];
     if (next) showPicture(next);
+  }
+
+  // To Art Studio, which shares this site and opens the picture by its name.
+  function animatePicture() {
+    if (!currentEntry || currentEntry.temporary) return;
+    location.href = animateButton.dataset.artStudio + "?my-art=" + encodeURIComponent(dbName + ":" + currentEntry.id);
+  }
+
+  // Out of the app: the iPad's share sheet (Save Image puts it in Photos), or a download.
+  // Always a PNG or JPEG, because Photos and other apps may refuse WebP.
+  async function saveImage() {
+    if (!currentEntry || shareButton.disabled) return;
+    shareButton.disabled = true;
+    try {
+      const width = pictureElement.naturalWidth;
+      const height = pictureElement.naturalHeight;
+      if (!width || !height) throw new Error("The picture is not ready");
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d").drawImage(pictureElement, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("The picture could not be made");
+      const name = (currentEntry.title || "my picture").replace(/[^\w -]+/g, "").trim() || "my picture";
+      const file = typeof File === "function" ? new File([blob], name + ".png", { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = name + ".png";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        statusElement.textContent = "Image saved.";
+      }
+    } catch (error) {
+      if (!error || error.name !== "AbortError") statusElement.textContent = "The image did not save. Try again.";
+    } finally {
+      shareButton.disabled = false;
+    }
   }
 
   function keepPicture() {
@@ -490,6 +537,8 @@
     confirmBox.hidden = false;
     keepButton.focus();
   });
+  if (animateButton) animateButton.addEventListener("click", animatePicture);
+  if (shareButton) shareButton.addEventListener("click", saveImage);
   if (keepButton) keepButton.addEventListener("click", keepPicture);
   if (removeButton) removeButton.addEventListener("click", removePicture);
   window.addEventListener("keydown", (event) => {
